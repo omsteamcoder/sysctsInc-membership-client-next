@@ -20,21 +20,22 @@ export default function Footer() {
           {/* Brand & Mission */}
           <div className="md:col-span-4 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="bg-white p-2 rounded-xl">
+              <div className="bg-white ">
                 <img
                   src="/images/sys-logo.jpeg"
                   alt="SYS Logo"
-                  className="w-8 h-8 object-contain"
+                  className="w-20 h-20 object-contain"
                 />
               </div>
-              <div>
-                <h3 className="text-white font-bold text-xl tracking-tight">
-                  Subha Yathra
-                </h3>
-                <p className="text-indigo-400 text-[10px] font-bold uppercase tracking-widest">
-                  Services Platform
-                </p>
-              </div>
+                <div className="">
+                  <div className="text-3xl font-extrabold tracking-tight text-gray-400 dark:text-white">
+                    Subha
+                    <span className="text-teal-600"> Yathra</span>
+                  </div>
+                  <div className="text-xs uppercase tracking-widest text-orange-500">
+                    Services
+                  </div>
+                </div>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
               Empowering members through structured tour management,

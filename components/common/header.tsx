@@ -71,7 +71,7 @@ export default function Header() {
       {/* Top Announcement Bar */}
       <div className="bg-gradient-to-r from-primary/90 to-secondary/90 text-white">
         <div className="max-w-7xl mx-auto px-4 py-2 text-sm text-center">
-          <span className="font-medium">
+          <span className="text-xs sm:text-1xl font-medium">
             🎉 Register now and get 10% off on your first tour package!
           </span>
         </div>
@@ -86,7 +86,7 @@ export default function Header() {
             : "bg-background",
         )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto p-2 sm:p-4">
           <div className="flex items-center justify-between h-16 lg:h-20">
             {/* Logo */}
             <div className="flex items-center">
@@ -94,12 +94,12 @@ export default function Header() {
                 <div className="relative w-14 h-14 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
                   <img
                     src="/sys-logo.png"
-                    className="h-20 w-20 object-contain"
+                    className="h-14 w-14 sm:h-20 sm:w-20 object-contain"
                     alt="Logo"
                   />
                 </div>
-                <div className="hidden sm:block">
-                  <div className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                <div className="">
+                  <div className="text-1xl sm:text-3xl font-extrabold tracking-tight text-gray-400 dark:text-white">
                     Subha
                     <span className="text-teal-600"> Yathra</span>
                   </div>

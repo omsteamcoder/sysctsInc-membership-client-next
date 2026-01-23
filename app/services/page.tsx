@@ -293,60 +293,7 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-accent text-accent-foreground py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <h3 className="font-bold mb-4">Subha Yathra</h3>
-              <p className="text-sm text-accent-foreground/80">Together & Alongwith</p>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Quick Links</h4>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link href="/" className="text-accent-foreground/80 hover:text-accent-foreground">
-                    Home
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/services" className="text-accent-foreground/80 hover:text-accent-foreground">
-                    Services
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/about" className="text-accent-foreground/80 hover:text-accent-foreground">
-                    About
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Support</h4>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link href="/contact" className="text-accent-foreground/80 hover:text-accent-foreground">
-                    Contact
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/blogs" className="text-accent-foreground/80 hover:text-accent-foreground">
-                    Insights
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Contact</h4>
-              <p className="text-sm text-accent-foreground/80">Email: support@subhayathra.com</p>
-              <p className="text-sm text-accent-foreground/80">Phone: +91 XXXX-XXXXX</p>
-            </div>
-          </div>
-          <div className="border-t border-accent-foreground/20 pt-8 text-center text-sm text-accent-foreground/80">
-            <p>&copy; 2026 Subha Yathra Services. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+
     </div>
   )
 }
