@@ -61,7 +61,7 @@ export default function Header() {
       ],
     },
     { name: "Destinations", href: "/destinations" },
-    { name: "Blog", href: "/blog" },
+    { name: "Blog", href: "/blogs" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
   ];
@@ -92,24 +92,21 @@ export default function Header() {
             <div className="flex items-center">
               <Link href="/" className="flex items-center space-x-3">
                 <div className="relative w-14 h-14 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
-                    <img
-                      src="/sys-logo.png"
-                      className="h-20 w-20 object-contain"
-                      alt="Logo"
-                    />
+                  <img
+                    src="/sys-logo.png"
+                    className="h-20 w-20 object-contain"
+                    alt="Logo"
+                  />
                 </div>
-<div className="hidden sm:block">
-  <div className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-    Subha
-    <span className="text-teal-600"> Yathra</span>
-  </div>
-  <div className="text-xs uppercase tracking-widest text-orange-500">
-    Services
-  </div>
-</div>
-
-
-
+                <div className="hidden sm:block">
+                  <div className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                    Subha
+                    <span className="text-teal-600"> Yathra</span>
+                  </div>
+                  <div className="text-xs uppercase tracking-widest text-orange-500">
+                    Services
+                  </div>
+                </div>
               </Link>
             </div>
 
@@ -173,9 +170,9 @@ export default function Header() {
             {/* Right Side Actions */}
             <div className="flex items-center space-x-4">
               {/* Search Button */}
-              <button className="p-2 hover:bg-accent/10 rounded-lg transition-colors">
+              {/* <button className="p-2 hover:bg-accent/10 rounded-lg transition-colors">
                 <Search className="h-5 w-5 text-muted-foreground" />
-              </button>
+              </button> */}
 
               {/* User Menu */}
               <div className="hidden lg:block">

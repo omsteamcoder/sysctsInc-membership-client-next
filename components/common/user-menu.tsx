@@ -9,7 +9,7 @@ export default function UserMenu() {
   const { user } = useAuth();
 
   return user ? (
-    <>
+    <><div className="flex flex-row gap-2">
       <Link
         href="/dashboard"
         className="text-sm hover:text-primary transition-colors"
@@ -26,6 +26,7 @@ export default function UserMenu() {
           </span>
         </div>
       </Link>
+      </div>
     </>
   ) : (
     <>

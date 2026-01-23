@@ -126,7 +126,7 @@ export default function DashboardPage() {
     <ProtectedRoute>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-teal-50 dark:from-gray-900 dark:to-gray-800">
         {/* Navigation */}
-        <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        {/* <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
@@ -177,7 +177,6 @@ export default function DashboardPage() {
                       {user?.name?.split(" ")[0] || "User"}
                     </span>
                   </button>
-                  {/* Dropdown menu */}
                   <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                     <div className="p-3 border-b border-gray-100 dark:border-gray-700">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
@@ -206,7 +205,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-        </nav>
+        </nav> */}
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Welcome Section */}
@@ -411,99 +410,99 @@ export default function DashboardPage() {
                         <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">
                           {payment.payment_method.toLowerCase()}
                         </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recent Tickets */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                Recent Support Tickets
-              </h2>
-              <Link
-                href="/tickets"
-                className="text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-sm font-medium"
-              >
-                View all
-              </Link>
+                  ))}
+                </div>
+              )}
             </div>
-            {stats.recentTickets.length === 0 ? (
-              <div className="text-center py-8">
-                <MessageSquare className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                <p className="text-gray-500 dark:text-gray-400">
-                  No tickets yet
-                </p>
+
+            {/* Recent Tickets */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                  Recent Support Tickets
+                </h2>
                 <Link
                   href="/tickets"
-                  className="inline-block mt-2 text-teal-600 dark:text-teal-400 hover:underline text-sm"
+                  className="text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-sm font-medium"
                 >
-                  Create a ticket
+                  View all
                 </Link>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {stats.recentTickets.map((ticket) => (
-                  <div
-                    key={ticket.id}
-                    className="p-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer border border-gray-100 dark:border-gray-700"
-                    onClick={() => router.push("/tickets")}
+              {stats.recentTickets.length === 0 ? (
+                <div className="text-center py-8">
+                  <MessageSquare className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-500 dark:text-gray-400">
+                    No tickets yet
+                  </p>
+                  <Link
+                    href="/tickets"
+                    className="inline-block mt-2 text-teal-600 dark:text-teal-400 hover:underline text-sm"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900 dark:text-white line-clamp-1">
-                          {ticket.subject}
-                        </p>
-                        {ticket.description && (
-                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
-                            {ticket.description}
+                    Create a ticket
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {stats.recentTickets.map((ticket) => (
+                    <div
+                      key={ticket.id}
+                      className="p-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer border border-gray-100 dark:border-gray-700"
+                      onClick={() => router.push("/tickets")}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900 dark:text-white line-clamp-1">
+                            {ticket.subject}
                           </p>
-                        )}
-                        <div className="flex items-center gap-2 mt-2">
-                          <span
-                            className={`text-xs px-2 py-1 rounded-full ${
-                              ticket.status === "OPEN"
-                                ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
-                                : ticket.status === "IN_PROGRESS"
-                                  ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                                  : "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                            }`}
-                          >
-                            {ticket.status.replace("_", " ")}
-                          </span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
-                            {new Date(ticket.created_at).toLocaleDateString()}
-                          </span>
-                          {ticket.priority && (
+                          {ticket.description && (
+                            <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
+                              {ticket.description}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2 mt-2">
                             <span
                               className={`text-xs px-2 py-1 rounded-full ${
-                                ticket.priority === "HIGH"
-                                  ? "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
-                                  : ticket.priority === "NORMAL"
+                                ticket.status === "OPEN"
+                                  ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
+                                  : ticket.status === "IN_PROGRESS"
                                     ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                                    : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    : "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
                               }`}
                             >
-                              {ticket.priority}
+                              {ticket.status.replace("_", " ")}
                             </span>
-                          )}
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              {new Date(ticket.created_at).toLocaleDateString()}
+                            </span>
+                            {ticket.priority && (
+                              <span
+                                className={`text-xs px-2 py-1 rounded-full ${
+                                  ticket.priority === "HIGH"
+                                    ? "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
+                                    : ticket.priority === "NORMAL"
+                                      ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                                      : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                }`}
+                              >
+                                {ticket.priority}
+                              </span>
+                            )}
+                          </div>
                         </div>
+                        {ticket.status === "OPEN" && (
+                          <Clock className="w-4 h-4 text-yellow-500 ml-2 flex-shrink-0" />
+                        )}
                       </div>
-                      {ticket.status === "OPEN" && (
-                        <Clock className="w-4 h-4 text-yellow-500 ml-2 flex-shrink-0" />
-                      )}
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </main>
-    </div>
-  </ProtectedRoute>
+        </main>
+      </div>
+    </ProtectedRoute>
   );
 }

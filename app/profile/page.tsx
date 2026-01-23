@@ -299,28 +299,28 @@ export default function ProfilePage() {
     }
   };
 
-  const getPackageInfo = () => {
-    if (!profile?.package_id) {
-      return { id: 0, name: "No Package", price: 0 };
+  const getplanInfo = () => {
+    if (!profile?.plan_id) {
+      return { id: 0, name: "No plan", price: 0 };
     }
 
-    const packages = [
+    const plans = [
       { id: 1, name: "Freelance", price: 1500 },
       { id: 2, name: "Normal", price: 2000 },
       { id: 3, name: "Professional", price: 2500 },
     ];
     return (
-      packages.find((p) => p.id === profile.package_id) || {
+      plans.find((p) => p.id === profile.plan_id) || {
         id: 0,
-        name: "No Package",
+        name: "No plan",
         price: 0,
       }
     );
   };
 
   const isMembershipActive = () => {
-    if (!profile?.package_validity) return false;
-    return new Date(profile.package_validity) > new Date();
+    if (!profile?.plan_validity) return false;
+    return new Date(profile.plan_validity) > new Date();
   };
 
   if (loading) {
@@ -356,7 +356,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-teal-50 dark:from-gray-900 dark:to-gray-800">
-      <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      {/* <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
@@ -399,7 +399,7 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-      </nav>
+      </nav> */}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
@@ -467,13 +467,11 @@ export default function ProfilePage() {
             </div>
 
             <MembershipCard
-              packageInfo={getPackageInfo()}
-              packageExpiry={
-                profile.package_validity || new Date().toISOString()
-              }
+              planInfo={getplanInfo()}
+              planExpiry={profile.plan_validity || new Date().toISOString()}
               isMembershipActive={isMembershipActive()}
               onViewHistory={() => router.push("/payment/history")}
-              onUpgrade={() => router.push("/packages")}
+              onUpgrade={() => router.push("/plans")}
             />
           </div>
 

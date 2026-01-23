@@ -109,6 +109,190 @@ export interface Blog {
   updated_at: string;
 }
 
+// Add these types to your existing types section
+
+export interface TourCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  image_url?: string;
+  is_active: boolean;
+  display_order: number;
+  meta_title?: string;
+  meta_description?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TourDestination {
+  id: number;
+  name: string;
+  slug: string;
+  state: string;
+  description?: string;
+  highlights?: string;
+  best_time_to_visit?: string;
+  image_url?: string;
+  gallery: any[];
+  is_popular: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TourPackage {
+  id: number;
+  name: string;
+  slug: string;
+  category_id: number;
+  category_name?: string;
+  category_slug?: string;
+  short_description?: string;
+  detailed_description?: string;
+  duration_days: number;
+  duration_nights: number;
+  difficulty_level: string;
+  min_participants: number;
+  max_participants?: number;
+  base_price: number;
+  discounted_price?: number;
+  is_discount_active: boolean;
+  commission_percentage: number;
+  includes: string[];
+  excludes: string[];
+  highlights: string[];
+  itinerary: any[];
+  main_image?: string;
+  gallery: any[];
+  destinations: TourDestination[];
+  departures: TourDeparture[];
+  itinerary_days?: TourItineraryDay[];
+  reviews?: TourReview[];
+  is_active: boolean;
+  is_featured: boolean;
+  is_best_seller: boolean;
+  meta_title?: string;
+  meta_description?: string;
+  meta_keywords: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TourDeparture {
+  id: number;
+  departure_date: string;
+  end_date: string;
+  seats_available: number;
+  seats_booked: number;
+  is_active: boolean;
+  cut_off_days: number;
+  special_notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TourItineraryDay {
+  id: number;
+  day_number: number;
+  title: string;
+  description: string;
+  accommodation_type?: string;
+  meal_plan?: string;
+  activities: string[];
+  distance_covered?: string;
+  images: string[];
+}
+
+export interface TourReview {
+  id: number;
+  user_id: number;
+  user_name?: string;
+  rating: number;
+  title?: string;
+  review?: string;
+  is_verified: boolean;
+  created_at: string;
+}
+
+export interface TourBookingParticipant {
+  full_name: string;
+  age: number;
+  gender?: string;
+  id_proof_type?: string;
+  id_proof_number?: string;
+  emergency_contact?: string;
+  medical_conditions?: string;
+  dietary_preferences?: string;
+  room_sharing_preference?: string;
+}
+
+export interface TourBooking {
+  id: number;
+  booking_reference: string;
+  user_id: number;
+  tour_package_id: number;
+  departure_id: number;
+  total_participants: number;
+  participants_details: TourBookingParticipant[];
+  special_requirements?: string;
+  package_price_per_person: number;
+  total_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  commission_amount: number;
+  payment_status: string;
+  payment_method?: string;
+  payment_id?: string;
+  booking_status: string;
+  cancellation_reason?: string;
+  cancellation_date?: string;
+  admin_notes?: string;
+  created_at: string;
+  updated_at: string;
+  tour_name?: string;
+  tour_slug?: string;
+  tour_image?: string;
+  departure_date?: string;
+  end_date?: string;
+}
+
+export interface SearchToursParams {
+  is_active?: boolean;
+  category_id?: number;
+  category_slug?: string;
+  destination_id?: number;
+  destination_slug?: string;
+  is_featured?: boolean;
+  is_best_seller?: boolean;
+  min_price?: number;
+  max_price?: number;
+  duration_min?: number;
+  duration_max?: number;
+  search?: string;
+  limit?: number;
+  offset?: number;
+  noCache?: boolean;
+}
+
+export interface CreateTourBookingData {
+  tour_package_id: number;
+  departure_id: number;
+  total_participants: number;
+  participants_details: TourBookingParticipant[];
+  special_requirements?: string;
+  payment_method?: string;
+}
+
+export interface TourStats {
+  active_tours: number;
+  active_categories: number;
+  active_destinations: number;
+  confirmed_bookings: number;
+  completed_bookings: number;
+  total_revenue: number;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;
@@ -217,7 +401,40 @@ class ApiClient {
         method: "POST",
         body: JSON.stringify({ email, password }),
       }),
+    canBookTours: async (): Promise<boolean> => {
+      try {
+        const profile = await api.profile.getMyProfile();
+        // Check if required profile fields are filled
+        return !!(profile.name && profile.email && profile.mobile);
+      } catch (error) {
+        console.error("Error checking tour booking eligibility:", error);
+        return false;
+      }
+    },
 
+    // Get user's tour booking eligibility
+    getTourEligibility: async () => {
+      try {
+        const profile = await api.profile.getMyProfile();
+        return {
+          canBook: !!(profile.name && profile.email && profile.mobile),
+          missingFields: [
+            !profile.name && "name",
+            !profile.email && "email",
+            !profile.mobile && "mobile number",
+          ].filter(Boolean) as string[],
+          suggestions: !profile.mobile
+            ? "Add mobile number to receive booking updates"
+            : undefined,
+        };
+      } catch (error) {
+        return {
+          canBook: false,
+          missingFields: ["Unable to verify profile"],
+          suggestions: "Complete your profile to book tours",
+        };
+      }
+    },
     register: (data: {
       name: string;
       email: string;
@@ -363,10 +580,7 @@ class ApiClient {
         method: "PUT",
         body: JSON.stringify(data),
       }),
-          createRazorpayOrder: (data: {
-      plan_id: number;
-      amount: number;
-    }) =>
+    createRazorpayOrder: (data: { plan_id: number; amount: number }) =>
       this.request<{
         payment: Payment;
         razorpay_order: {
@@ -386,8 +600,8 @@ class ApiClient {
             color: string;
           };
         };
-      }>('/payments/razorpay/order', {
-        method: 'POST',
+      }>("/payments/razorpay/order", {
+        method: "POST",
         body: JSON.stringify(data),
       }),
 
@@ -396,8 +610,8 @@ class ApiClient {
       razorpay_payment_id: string;
       razorpay_signature: string;
     }) =>
-      this.request<Payment>('/payments/razorpay/verify', {
-        method: 'POST',
+      this.request<Payment>("/payments/razorpay/verify", {
+        method: "POST",
         body: JSON.stringify(data),
       }),
   };
@@ -556,6 +770,27 @@ class ApiClient {
           date: string;
         }>
       >("/dashboard/my-activities"),
+
+          getTourStats: () =>
+      this.request<{
+        active_tours: number;
+        active_categories: number;
+        active_destinations: number;
+        confirmed_bookings: number;
+        completed_bookings: number;
+        total_revenue: number;
+      }>('/tours/stats'),
+
+    // Get user's tour booking summary
+    getMyTourSummary: () =>
+      this.request<{
+        total_bookings: number;
+        upcoming_tours: number;
+        completed_tours: number;
+        total_spent: number;
+        favorite_destination?: string;
+      }>('/tours/my-summary'),
+
   };
 
   // Helper method to check if user is authenticated

@@ -74,7 +74,7 @@ export default function BlogDetailPage() {
             <div className="space-y-6 mb-10">
               <div className="flex flex-wrap gap-2 items-center">
                 <Badge className="bg-blue-600 hover:bg-blue-700 text-white border-none rounded-sm px-2 py-0.5 text-[10px]">
-                  {post.category || "FINTECH"}
+                  {post.category || ""}
                 </Badge>
                 <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1 uppercase tracking-tighter">
                   <Clock className="h-3 w-3" /> {post.read_time || "5"} MIN READ
