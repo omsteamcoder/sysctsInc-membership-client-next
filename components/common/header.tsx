@@ -1,0 +1,281 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import {
+  Menu,
+  X,
+  ChevronDown,
+  Search,
+  User,
+  Briefcase,
+  MapPin,
+  DollarSign,
+  Globe,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import UserMenu from "@/components/common/user-menu";
+
+export default function Header() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const pathname = usePathname();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const navigation = [
+    { name: "Home", href: "/" },
+    {
+      name: "Services",
+      href: "/services",
+      submenu: [
+        {
+          name: "Tour Packages",
+          href: "/services/tours",
+          icon: <MapPin size={16} />,
+        },
+        {
+          name: "Transport",
+          href: "/services/transport",
+          icon: <Globe size={16} />,
+        },
+        {
+          name: "Career Portal",
+          href: "/services/career",
+          icon: <Briefcase size={16} />,
+        },
+        {
+          name: "Digital Platforms",
+          href: "/services/digital",
+          icon: <DollarSign size={16} />,
+        },
+      ],
+    },
+    { name: "Destinations", href: "/destinations" },
+    { name: "Blog", href: "/blog" },
+    { name: "About", href: "/about" },
+    { name: "Contact", href: "/contact" },
+  ];
+
+  return (
+    <>
+      {/* Top Announcement Bar */}
+      <div className="bg-gradient-to-r from-primary/90 to-secondary/90 text-white">
+        <div className="max-w-7xl mx-auto px-4 py-2 text-sm text-center">
+          <span className="font-medium">
+            🎉 Register now and get 10% off on your first tour package!
+          </span>
+        </div>
+      </div>
+
+      {/* Main Header */}
+      <header
+        className={cn(
+          "sticky top-0 z-50 w-full transition-all duration-300",
+          isScrolled
+            ? "bg-background/95 backdrop-blur-md border-b border-border shadow-lg"
+            : "bg-background",
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 lg:h-20">
+            {/* Logo */}
+            <div className="flex items-center">
+              <Link href="/" className="flex items-center space-x-3">
+                <div className="relative w-14 h-14 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
+                    <img
+                      src="/sys-logo.png"
+                      className="h-20 w-20 object-contain"
+                      alt="Logo"
+                    />
+                </div>
+<div className="hidden sm:block">
+  <div className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+    Subha
+    <span className="text-teal-600"> Yathra</span>
+  </div>
+  <div className="text-xs uppercase tracking-widest text-orange-500">
+    Services
+  </div>
+</div>
+
+
+
+              </Link>
+            </div>
+
+            {/* Desktop Navigation */}
+            <nav className="hidden lg:flex items-center space-x-1">
+              {navigation.map((item) => (
+                <div key={item.name} className="relative group">
+                  {item.submenu ? (
+                    <button
+                      className={cn(
+                        "flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-colors",
+                        pathname === item.href
+                          ? "text-primary bg-primary/10"
+                          : "text-foreground hover:text-primary hover:bg-accent/5",
+                      )}
+                      onMouseEnter={() => setServicesOpen(true)}
+                      onMouseLeave={() => setServicesOpen(false)}
+                    >
+                      {item.name}
+                      <ChevronDown className="ml-1 h-4 w-4" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "px-4 py-2 text-sm font-medium rounded-lg transition-colors",
+                        pathname === item.href
+                          ? "text-primary bg-primary/10"
+                          : "text-foreground hover:text-primary hover:bg-accent/5",
+                      )}
+                    >
+                      {item.name}
+                    </Link>
+                  )}
+
+                  {/* Services Dropdown */}
+                  {item.submenu && servicesOpen && (
+                    <div
+                      className="absolute left-0 mt-2 w-64 bg-card border border-border rounded-xl shadow-2xl py-2 z-50"
+                      onMouseEnter={() => setServicesOpen(true)}
+                      onMouseLeave={() => setServicesOpen(false)}
+                    >
+                      {item.submenu.map((subItem) => (
+                        <Link
+                          key={subItem.name}
+                          href={subItem.href}
+                          className="flex items-center px-4 py-3 text-sm hover:bg-accent/10 hover:text-primary transition-colors group"
+                        >
+                          <span className="mr-3 text-primary">
+                            {subItem.icon}
+                          </span>
+                          {subItem.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </nav>
+
+            {/* Right Side Actions */}
+            <div className="flex items-center space-x-4">
+              {/* Search Button */}
+              <button className="p-2 hover:bg-accent/10 rounded-lg transition-colors">
+                <Search className="h-5 w-5 text-muted-foreground" />
+              </button>
+
+              {/* User Menu */}
+              <div className="hidden lg:block">
+                <UserMenu />
+              </div>
+
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 hover:bg-accent/10 rounded-lg transition-colors"
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-6 w-6" />
+                ) : (
+                  <Menu className="h-6 w-6" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-border bg-card">
+            <div className="max-w-7xl mx-auto px-4 py-4 space-y-2">
+              {navigation.map((item) => (
+                <div key={item.name}>
+                  {item.submenu ? (
+                    <div className="space-y-1">
+                      <div className="px-3 py-2 text-sm font-medium text-foreground">
+                        {item.name}
+                      </div>
+                      <div className="ml-4 space-y-1">
+                        {item.submenu.map((subItem) => (
+                          <Link
+                            key={subItem.name}
+                            href={subItem.href}
+                            className="flex items-center px-3 py-2 text-sm rounded-lg hover:bg-accent/10 hover:text-primary transition-colors"
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            <span className="mr-2">{subItem.icon}</span>
+                            {subItem.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className="block px-3 py-2 text-sm rounded-lg hover:bg-accent/10 hover:text-primary transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      {item.name}
+                    </Link>
+                  )}
+                </div>
+              ))}
+
+              {/* Mobile Auth Buttons */}
+              <div className="pt-4 border-t border-border mt-4">
+                {user ? (
+                  <div className="space-y-2">
+                    <Link
+                      href="/dashboard"
+                      className="block w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg text-center font-medium"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      href="/profile"
+                      className="block px-4 py-2 text-center hover:text-primary transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      My Profile
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      href="/login"
+                      className="block px-4 py-2 border border-primary text-primary rounded-lg text-center font-medium"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="block px-4 py-2 bg-primary text-primary-foreground rounded-lg text-center font-medium"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Register
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+    </>
+  );
+}
