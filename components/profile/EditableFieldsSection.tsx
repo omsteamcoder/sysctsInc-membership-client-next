@@ -22,7 +22,6 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
         {/* WhatsApp Number */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -210,10 +209,10 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
           Crypto Information
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* BSC Wallet Address */}
+          {/* BSC USDT BEP20 Wallet Address */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              BSC Wallet Address
+              BSC USDT BEP20 Wallet Address
             </label>
             <div className="relative">
               <Wallet className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
@@ -243,7 +242,7 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
           {/* Exchange Address */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Exchange Address
+              BSC USDT BEP20 Exchange Address
             </label>
             <div className="relative">
               <Globe className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
@@ -253,7 +252,7 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
                 value={editableProfile.crypto_exchange || ""}
                 onChange={onInputChange}
                 className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:border-teal-500 focus:ring-teal-500 focus:ring-2 transition-colors"
-                placeholder="Your exchange address"
+                placeholder="BSC USDT BEP20 Exchange Address"
               />
             </div>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">

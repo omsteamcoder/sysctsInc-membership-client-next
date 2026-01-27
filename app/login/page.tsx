@@ -9,7 +9,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { toast } from "react-hot-toast";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -68,18 +68,43 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    try {
-      await login(formData.email, formData.password);
 
-      // ❌ NO redirect here
-      // ❌ NO localStorage handling here
-      // AuthContext does everything
-    } catch (error: any) {
-      toast.error(error.message || "Login failed");
+    try {
+      await login(
+  formData.email,
+  formData.password,
+  rememberMe
+);
+    } catch (err: any) {
+      switch (err?.type) {
+        case "INVALID_CREDENTIALS":
+          toast.error("Email or password is incorrect");
+
+          setErrors({
+            email: " ",
+            password: " ",
+          });
+          break;
+
+        case "USER_NOT_FOUND":
+          toast.error(err.message || "No account found with this email");
+          setErrors({
+            email: "Account does not exist",
+          });
+          break;
+
+        case "ACCOUNT_DISABLED":
+          toast.error("Your account is disabled. Contact support.");
+          break;
+
+        default:
+          toast.error(err.message || "Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
+
   // Pre-fill email from localStorage if exists
   React.useEffect(() => {
     const savedEmail = localStorage.getItem("user_email");

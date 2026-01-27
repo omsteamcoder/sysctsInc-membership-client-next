@@ -4,10 +4,10 @@ import { useState, useEffect } from "react";
 import { Landmark, Car, Briefcase, DollarSign, CheckCircle2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { api ,Package} from "@/lib/api";
+import { api ,plan} from "@/lib/api";
 
 export default function ServicesSection() {
-  const [packages, setPackages] = useState<Package[]>([]);
+  const [packages, setPackages] = useState<plan[]>([]);
 
   useEffect(() => {
     fetchPackages();
@@ -15,7 +15,7 @@ export default function ServicesSection() {
 
   const fetchPackages = async () => {
     try {
-      const data = await api.packages.getAll(true);
+      const data = await api.plans.getAll(true);
       setPackages(data);
     } catch (error) {
       console.error("Error fetching packages:", error);

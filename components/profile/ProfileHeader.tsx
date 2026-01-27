@@ -7,7 +7,9 @@ interface ProfileHeaderProps {
   fullName: string;
   email: string;
   isMembershipActive: boolean;
-  onProfilePictureUpload: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  onProfilePictureUpload: (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => Promise<void>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   uploading: boolean;
 }
@@ -27,7 +29,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-teal-100 to-emerald-100 dark:from-teal-900/30 dark:to-emerald-900/30 flex items-center justify-center">
           {profilePicture ? (
             <img
-              src={profilePicture}
+              src={`${process.env.NEXT_PUBLIC_IMG_URL}${profilePicture}`}
               alt="Profile"
               className="w-full h-full object-cover"
             />

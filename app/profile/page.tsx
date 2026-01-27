@@ -3,7 +3,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "react-hot-toast";
+import { toast } from "sonner";
+
 import Link from "next/link";
 import { LogOut, User as UserIcon } from "lucide-react";
 
@@ -24,7 +25,7 @@ import type { User, Profile } from "@/lib/api";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user: authUser, logout } = useAuth();
+  const { user: authUser, logout, refreshProfile } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
@@ -111,7 +112,6 @@ export default function ProfilePage() {
   const validateProfile = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // ✅ Mobile number (India – 10 digits)
     if (
       editableProfile.mobile &&
       !/^[6-9]\d{9}$/.test(editableProfile.mobile)
@@ -119,7 +119,6 @@ export default function ProfilePage() {
       newErrors.mobile = "Invalid mobile number (10 digits required)";
     }
 
-    // ✅ WhatsApp number (international / India)
     if (
       editableProfile.whatsapp_number &&
       !/^\+?[1-9]\d{9,14}$/.test(
@@ -129,7 +128,6 @@ export default function ProfilePage() {
       newErrors.whatsapp_number = "Invalid WhatsApp number";
     }
 
-    // ✅ PAN card (ABCDE1234F)
     if (
       editableProfile.pan_number &&
       !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(editableProfile.pan_number.toUpperCase())
@@ -137,7 +135,6 @@ export default function ProfilePage() {
       newErrors.pan_number = "Invalid PAN format (ABCDE1234F)";
     }
 
-    // ✅ Date of birth
     if (editableProfile.dob) {
       const dobDate = new Date(editableProfile.dob);
       if (dobDate > new Date()) {
@@ -145,12 +142,10 @@ export default function ProfilePage() {
       }
     }
 
-    // ✅ Pincode (India)
     if (editableProfile.pincode && !/^\d{6}$/.test(editableProfile.pincode)) {
       newErrors.pincode = "Invalid Indian pincode (6 digits required)";
     }
 
-    // ✅ BSC wallet
     if (
       editableProfile.crypto_wallet &&
       !/^0x[a-fA-F0-9]{40}$/.test(editableProfile.crypto_wallet)
@@ -159,39 +154,91 @@ export default function ProfilePage() {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    // 🔥 UX IMPROVEMENTS
+    if (Object.keys(newErrors).length > 0) {
+      const firstErrorMessage = Object.values(newErrors)[0];
+      toast.error(firstErrorMessage);
+
+      const firstField = Object.keys(newErrors)[0];
+      const el = document.querySelector(
+        `[name="${firstField}"]`,
+      ) as HTMLElement;
+
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus();
+      }
+
+      return false;
+    }
+
+    return true;
   };
 
   const handleSaveProfile = async () => {
     if (!validateProfile()) {
-      toast.error("Please fix the errors in the form");
+      const firstErrorMessage = Object.values(errors)[0];
+      if (firstErrorMessage) {
+        toast.error(firstErrorMessage);
+      }
+      return;
+    }
+    const updateData = Object.fromEntries(
+      Object.entries(editableProfile).filter(
+        ([_, value]) => value !== "" && value !== null && value !== undefined,
+      ),
+    );
+
+    if (Object.keys(updateData).length === 0) {
+      toast.error("No changes to save");
       return;
     }
 
     setSaving(true);
+
     try {
-      // Remove empty strings from the update data
-      const updateData = Object.fromEntries(
-        Object.entries(editableProfile).filter(([_, value]) => value !== ""),
-      );
-
-      if (Object.keys(updateData).length === 0) {
-        toast.error("No changes to save");
-        return;
-      }
-
       await api.profile.updateProfile(updateData);
 
-      // Refresh profile data
       const updatedProfile = await api.profile.getMyProfile();
       setProfile(updatedProfile);
 
       toast.success("Profile updated successfully");
-    } catch (error: any) {
-      console.error("Profile update error:", error);
-      toast.error(
-        "Failed to update profile: " + (error.message || "Unknown error"),
-      );
+      router.push("/dashboard");
+    } catch (err) {
+      // 🔥 FORCE CONSUMPTION HERE
+      const error = err as any;
+
+      const status = error?.statusCode;
+      const message =
+        error?.message || "Failed to update profile. Please try again.";
+
+      // ✅ HANDLE ALL KNOWN CASES
+      if (status === 409) {
+        toast.error(message);
+        setSaving(false);
+        return;
+      }
+
+      if (status === 400) {
+        toast.error(message);
+        setSaving(false);
+        return;
+      }
+
+      if (status === 401) {
+        toast.error("Session expired. Please log in again.");
+        setSaving(false);
+        return;
+      }
+
+      if (status === 403) {
+        toast.error("You are not allowed to update this profile.");
+        setSaving(false);
+        return;
+      }
+
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -204,41 +251,41 @@ export default function ProfilePage() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file");
+      toast.error("Please upload an image");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be less than 5MB");
+      toast.error("Image must be under 5MB");
       return;
     }
 
     setUploading(true);
+
     try {
-      const result = await api.upload.document(file, "profile_pictures");
+      // 1️⃣ Upload image
+      const uploadRes = await api.upload.profilePicture(file);
 
-      // Update profile with new picture URL
-      await api.profile.updateProfile({ profile_picture: result.url });
+      // 2️⃣ Save URL to profile
+      await api.profile.updateProfile({
+        profile_picture: uploadRes.url,
+      });
 
-      // Refresh profile data
-      const updatedProfile = await api.profile.getMyProfile();
-      setProfile(updatedProfile);
+      setProfile((prev) =>
+        prev ? { ...prev, profile_picture: uploadRes.url } : prev,
+      );
+
+      // 3️⃣ Refresh profile
+      await refreshProfile();
 
       toast.success("Profile picture updated");
-    } catch (error: any) {
-      console.error("Profile picture upload error:", error);
-      toast.error(
-        "Failed to upload profile picture: " +
-          (error.message || "Unknown error"),
-      );
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
     } finally {
       setUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
-
   const handleChangePassword = async () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       toast.error("New passwords do not match");
@@ -252,7 +299,11 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      await api.auth.resetPassword(
+      // ✅ Use session-based logged-in change
+      // const sessionId = localStorage.getItem("session_id"); // or however you store it
+      // if (!sessionId) throw new Error("No active session found");
+
+      await api.auth.changePassword(
         passwordData.currentPassword,
         passwordData.newPassword,
       );
@@ -389,28 +440,30 @@ export default function ProfilePage() {
               >
                 Support
               </Link>
-              <button
-                onClick={handleLogout}
-                className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Logout
-              </button>
+           
             </div>
           </div>
         </div>
       </nav> */}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Profile Settings
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300 mt-2">
-            Manage your account information and preferences
-          </p>
+        <div className="flex items-center justify-between mb-8">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              Profile Settings
+            </h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-2">
+              Manage your account information and preferences
+            </p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </button>
         </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">

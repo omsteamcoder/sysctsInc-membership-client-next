@@ -11,6 +11,7 @@ import {
   CreditCard,
   MessageSquare,
   Package,
+  LogOut,
   Calendar,
   TrendingUp,
   Activity,
@@ -209,6 +210,8 @@ export default function DashboardPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Welcome Section */}
+                  <div className="flex items-center justify-between mb-8">
+
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
               Welcome back, {user?.name || "User"}!
@@ -217,7 +220,14 @@ export default function DashboardPage() {
               Here's what's happening with your account today.
             </p>
           </div>
-
+<button
+            onClick={handleLogout}
+            className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </button>
+          </div>
           {/* Quick Actions Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {quickActions.map((action, index) => (

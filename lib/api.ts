@@ -19,6 +19,7 @@ export interface User {
   created_at: string;
   last_login_at: string | null;
   registration_source?: string;
+  image?: string;
 }
 
 export interface Profile {
@@ -318,6 +319,17 @@ export type EditableProfile = Partial<Profile> & {
   pan_number?: string;
   whatsapp_number?: string;
 };
+class ApiHttpError extends Error {
+  statusCode: number;
+  errors?: any;
+
+  constructor(statusCode: number, message: string, errors?: any) {
+    super(message);
+    this.name = "ApiHttpError";
+    this.statusCode = statusCode;
+    this.errors = errors;
+  }
+}
 // API Client
 class ApiClient {
   private baseUrl: string;
@@ -333,13 +345,16 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {},
   ): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+
+    const isFormData =
+      typeof FormData !== "undefined" && options.body instanceof FormData;
+
     const headers: HeadersInit = {
-      "Content-Type": "application/json",
       ...(this.token && { Authorization: `Bearer ${this.token}` }),
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...options.headers,
     };
-
-    const url = `${this.baseUrl}${endpoint}`;
 
     try {
       const response = await fetch(url, {
@@ -347,33 +362,36 @@ class ApiClient {
         headers,
       });
 
-      // Handle 401 - Unauthorized
+      let data: any = null;
+      try {
+        data = await response.json();
+      } catch {
+        // allow empty body (204 etc)
+      }
+
       if (response.status === 401) {
         if (typeof window !== "undefined") {
           localStorage.removeItem("auth_token");
           localStorage.removeItem("user");
-          window.location.href = "/login";
         }
-        throw new Error("Session expired. Please login again.");
+        throw new ApiHttpError(401, "Session expired. Please login again.");
       }
-
-      const data = await response.json();
 
       if (!response.ok) {
-        const error: ApiError = {
-          message: data.message || "An error occurred",
-          statusCode: response.status,
-          errors: data.errors,
-        };
+        throw new ApiHttpError(
+          response.status,
+          data?.message || "An error occurred",
+          data?.errors,
+        );
+      }
+
+      return data as T;
+    } catch (error: any) {
+      if (error instanceof ApiHttpError) {
         throw error;
       }
 
-      return data;
-    } catch (error) {
-      if (error instanceof Error) {
-        throw error;
-      }
-      throw new Error("Network error occurred");
+      throw new ApiHttpError(0, "Network error. Please check your connection.");
     }
   }
 
@@ -460,7 +478,19 @@ class ApiClient {
         method: "POST",
         body: JSON.stringify({ userId, token, password }),
       }),
+changePassword: (currentPassword: string, newPassword: string) => {
+  const token = localStorage.getItem("auth_token");
+  if (!token) throw new Error("No active session found");
 
+  return this.request<{ message: string }>("/profile/change-password", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`, // ✅ attach JWT
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ oldPassword: currentPassword, newPassword }),
+  });
+},
     verifyOtp: (email: string, otp: string) =>
       this.request<{ message: string; token?: string }>("/auth/verify-otp", {
         method: "POST",
@@ -677,7 +707,6 @@ class ApiClient {
       ),
   };
 
-  // Upload endpoints
   upload = {
     resume: (file: File) => {
       const formData = new FormData();
@@ -728,6 +757,21 @@ class ApiClient {
       });
     },
 
+    /** 🔥 NEW: Profile picture upload (user-safe) */
+    profilePicture: (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      return this.request<{
+        filename: string;
+        url: string;
+      }>("/profile/profile-picture", {
+        method: "POST",
+        body: formData,
+        headers: {}, // IMPORTANT: do not set Content-Type manually
+      });
+    },
+
     getFileUrl: (type: string, filename: string) =>
       `${this.baseUrl}/upload/${type}/${filename}`,
 
@@ -771,7 +815,7 @@ class ApiClient {
         }>
       >("/dashboard/my-activities"),
 
-          getTourStats: () =>
+    getTourStats: () =>
       this.request<{
         active_tours: number;
         active_categories: number;
@@ -779,7 +823,7 @@ class ApiClient {
         confirmed_bookings: number;
         completed_bookings: number;
         total_revenue: number;
-      }>('/tours/stats'),
+      }>("/tours/stats"),
 
     // Get user's tour booking summary
     getMyTourSummary: () =>
@@ -789,8 +833,7 @@ class ApiClient {
         completed_tours: number;
         total_spent: number;
         favorite_destination?: string;
-      }>('/tours/my-summary'),
-
+      }>("/tours/my-summary"),
   };
 
   // Helper method to check if user is authenticated

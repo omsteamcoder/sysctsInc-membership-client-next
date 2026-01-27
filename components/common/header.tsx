@@ -15,16 +15,18 @@ import {
   MapPin,
   DollarSign,
   Globe,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import UserMenu from "@/components/common/user-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user,logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -232,23 +234,40 @@ export default function Header() {
               ))}
 
               {/* Mobile Auth Buttons */}
-              <div className="pt-4 border-t border-border mt-4">
+              <div className="pt-6 border-t border-border mt-4">
                 {user ? (
-                  <div className="space-y-2">
-                    <Link
-                      href="/dashboard"
-                      className="block w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg text-center font-medium"
-                      onClick={() => setMobileMenuOpen(false)}
+                  <div className="flex items-center p-3 bg-accent/5 rounded-xl gap-4">
+                    <Avatar className="h-12 w-12 border-2 border-primary/20">
+                      <AvatarFallback className="bg-primary text-white">
+                        {user.name?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col flex-1">
+                      <span className="font-bold text-sm">{user.name}</span>
+                      <div className="flex gap-3 mt-1">
+                        <Link
+                          href="/dashboard"
+                          className="text-xs text-primary underline"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          Dashboard
+                        </Link>
+                        <Link
+                          href="/profile"
+                          className="text-xs text-primary underline"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          Settings
+                        </Link>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => logout()}
                     >
-                      Dashboard
-                    </Link>
-                    <Link
-                      href="/profile"
-                      className="block px-4 py-2 text-center hover:text-primary transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      My Profile
-                    </Link>
+                      <LogOut className="h-5 w-5 text-muted-foreground" />
+                    </Button>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
