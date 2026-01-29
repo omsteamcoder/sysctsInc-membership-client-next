@@ -482,7 +482,7 @@ changePassword: (currentPassword: string, newPassword: string) => {
   const token = localStorage.getItem("auth_token");
   if (!token) throw new Error("No active session found");
 
-  return this.request<{ message: string }>("/profile/change-password", {
+  return this.request<{ message: string }>("/auth/change-password", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`, // ✅ attach JWT

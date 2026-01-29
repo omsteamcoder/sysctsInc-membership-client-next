@@ -538,9 +538,9 @@ export default function ProfilePage() {
               saving={saving}
             />
 
-            <AccountActionsCard />
+            {/* <AccountActionsCard /> */}
 
-            <DangerZoneCard onDeactivateAccount={handleDeactivateAccount} />
+            {/* <DangerZoneCard onDeactivateAccount={handleDeactivateAccount} /> */}
           </div>
         </div>
       </main>

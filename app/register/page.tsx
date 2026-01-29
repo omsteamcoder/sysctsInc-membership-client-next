@@ -114,7 +114,9 @@ export default function RegisterPage() {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/auth/verify-email?email=${formData.email}&token=${token}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/verify-email?email=${encodeURIComponent(
+          formData.email,
+        )}&token=${token}`,
       );
 
       if (res.ok) {
