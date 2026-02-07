@@ -34,6 +34,7 @@ export interface Profile {
   plan_id?: number;
   plan_validity?: string;
   crypto_wallet?: string;
+  plan_expiry?: string | null;
   crypto_exchange?: string;
   dob?: string;
   gender?: string;
@@ -64,12 +65,19 @@ export interface Payment {
   plan_id: number;
   amount: number;
   payment_method: string;
-  status: "PENDING" | "COMPLETED" | "FAILED";
-  invoice_link?: string;
-  service_type?: string;
-  gst_invoice: boolean;
+  status: "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED" | "DUPLICATE";
+  invoice_link: string | null;
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  service_type: string;
   created_at: string;
   updated_at: string;
+  // Optional joined fields
+  user_name?: string;
+  user_email?: string;
+  plan_name?: string;
+  plan_type?: string;
+  validity_months?: number;
 }
 
 export interface Ticket {
@@ -81,6 +89,7 @@ export interface Ticket {
   status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
   priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
   assigned_admin?: number;
+  attachments: string[]; // ADD THIS LINE
   created_at: string;
   updated_at: string;
 }
@@ -90,6 +99,7 @@ export interface TicketComment {
   ticket_id: number;
   user_id: number;
   comment: string;
+  attachments: string[]; // ADD THIS LINE
   created_at: string;
 }
 
@@ -226,6 +236,14 @@ export interface TourBookingParticipant {
   medical_conditions?: string;
   dietary_preferences?: string;
   room_sharing_preference?: string;
+}
+export interface UpdatePaymentDto {
+  user_id?: number;
+  plan_id?: number;
+  amount?: number;
+  payment_method?: string;
+  status?: string;
+  invoice_link?: string;
 }
 
 export interface TourBooking {
@@ -478,19 +496,19 @@ class ApiClient {
         method: "POST",
         body: JSON.stringify({ userId, token, password }),
       }),
-changePassword: (currentPassword: string, newPassword: string) => {
-  const token = localStorage.getItem("auth_token");
-  if (!token) throw new Error("No active session found");
+    changePassword: (currentPassword: string, newPassword: string) => {
+      const token = localStorage.getItem("auth_token");
+      if (!token) throw new Error("No active session found");
 
-  return this.request<{ message: string }>("/auth/change-password", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`, // ✅ attach JWT
-      "Content-Type": "application/json",
+      return this.request<{ message: string }>("/auth/change-password", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`, // ✅ attach JWT
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ oldPassword: currentPassword, newPassword }),
+      });
     },
-    body: JSON.stringify({ oldPassword: currentPassword, newPassword }),
-  });
-},
     verifyOtp: (email: string, otp: string) =>
       this.request<{ message: string; token?: string }>("/auth/verify-otp", {
         method: "POST",
@@ -610,6 +628,7 @@ changePassword: (currentPassword: string, newPassword: string) => {
         method: "PUT",
         body: JSON.stringify(data),
       }),
+
     createRazorpayOrder: (data: { plan_id: number; amount: number }) =>
       this.request<{
         payment: Payment;
@@ -644,24 +663,116 @@ changePassword: (currentPassword: string, newPassword: string) => {
         method: "POST",
         body: JSON.stringify(data),
       }),
+
+    // Missing endpoints based on the controller implementation:
+    getInvoice: (id: number) =>
+      this.request<{
+        invoice_link: string;
+        payment_id: number;
+        amount: number;
+        status: string;
+      }>(`/payments/${id}/invoice`),
+
+    getAllPayments: (filters?: {
+      userId?: number;
+      status?: string;
+      startDate?: string;
+      endDate?: string;
+    }) => {
+      const params = new URLSearchParams();
+      if (filters?.userId) params.append("userId", filters.userId.toString());
+      if (filters?.status) params.append("status", filters.status);
+      if (filters?.startDate) params.append("startDate", filters.startDate);
+      if (filters?.endDate) params.append("endDate", filters.endDate);
+
+      return this.request<Payment[]>(
+        `/payments${params.toString() ? `?${params.toString()}` : ""}`,
+      );
+    },
+
+    getUserPayments: (userId: number, filters?: { status?: string }) => {
+      const params = new URLSearchParams();
+      if (filters?.status) params.append("status", filters.status);
+
+      return this.request<Payment[]>(
+        `/payments/user/${userId}${params.toString() ? `?${params.toString()}` : ""}`,
+      );
+    },
+
+    getPaymentStats: () =>
+      this.request<
+        Array<{
+          status: string;
+          count: number;
+          total_amount: number;
+        }>
+      >("/payments/stats/summary"),
+
+    refundPayment: (id: number) =>
+      this.request<Payment>(`/payments/${id}/refund`, {
+        method: "POST",
+      }),
+
+    updatePaymentDetails: (id: number, data: UpdatePaymentDto) =>
+      this.request<Payment>(`/payments/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+
+    // Webhook simulation endpoint (for testing)
+    simulateWebhook: (data: any, signature: string) =>
+      this.request("/payments/webhook", {
+        method: "POST",
+        headers: {
+          "x-razorpay-signature": signature,
+        },
+        body: JSON.stringify(data),
+      }),
   };
 
-  // Tickets endpoints (user's own tickets only)
   tickets = {
     getMyTickets: () => this.request<Ticket[]>("/tickets/my-tickets"),
 
     getTicketById: (id: number) => this.request<Ticket>(`/tickets/${id}`),
 
-    createTicket: (data: {
-      subject: string;
-      description?: string;
-      category?: string;
-      priority?: string;
-    }) =>
-      this.request<Ticket>("/tickets", {
+    // Create ticket with file upload support
+    createTicket: (
+      data: {
+        subject: string;
+        description?: string;
+        category?: string;
+        priority?: string;
+      },
+      files?: File[],
+    ) => {
+      const formData = new FormData();
+
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Add user_id if needed (from localStorage)
+      const user = localStorage.getItem("user");
+      if (user) {
+        const userData = JSON.parse(user);
+        formData.append("user_id", userData.id.toString());
+      }
+
+      // Add files
+      if (files && files.length > 0) {
+        files.forEach((file) => {
+          formData.append("attachments", file); // Use 'files' instead of 'attachments' to match controller
+        });
+      }
+
+      return this.request<Ticket>("/tickets", {
         method: "POST",
-        body: JSON.stringify(data),
-      }),
+        body: formData,
+      });
+    },
 
     updateTicket: (
       id: number,
@@ -678,16 +789,57 @@ changePassword: (currentPassword: string, newPassword: string) => {
         body: JSON.stringify(data),
       }),
 
-    addComment: (id: number, comment: string) =>
-      this.request<{ message: string }>(`/tickets/${id}/comments`, {
+    // Add comment with file upload support
+    addComment: (
+      id: number,
+      data: {
+        comment: string;
+      },
+      files?: File[],
+    ) => {
+      const formData = new FormData();
+
+      // Add comment
+      formData.append("comment", data.comment);
+
+      // Add files
+      if (files && files.length > 0) {
+        files.forEach((file) => {
+          formData.append("attachments", file);
+        });
+      }
+
+      return this.request<TicketComment>(`/tickets/${id}/comments`, {
         method: "POST",
-        body: JSON.stringify({ comment }),
-      }),
+        body: formData,
+      });
+    },
 
     getComments: (id: number) =>
       this.request<TicketComment[]>(`/tickets/${id}/comments`),
-  };
 
+    // New: Upload files separately
+    uploadFiles: (files: File[]) => {
+      const formData = new FormData();
+
+      files.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      return this.request<
+        Array<{
+          url: string;
+          filename: string;
+          originalname: string;
+          mimetype: string;
+          size: number;
+        }>
+      >("/tickets/ticket-uploads", {
+        method: "POST",
+        body: formData,
+      });
+    },
+  };
   // Blogs endpoints (public access)
   blogs = {
     getAll: () => this.request<Blog[]>("/blogs"),
@@ -836,6 +988,673 @@ changePassword: (currentPassword: string, newPassword: string) => {
       }>("/tours/my-summary"),
   };
 
+  // Tours endpoints
+  tours = {
+    // ===== PUBLIC ENDPOINTS =====
+
+    // Get all tour packages with filters
+    getAllPackages: (params?: {
+      search?: string;
+      category_id?: number;
+      category_slug?: string;
+      destination_id?: number;
+      destination_slug?: string;
+      is_active?: boolean;
+      is_featured?: boolean;
+      is_best_seller?: boolean;
+      min_price?: number;
+      max_price?: number;
+      duration_min?: number;
+      duration_max?: number;
+      limit?: number;
+      offset?: number;
+    }) => {
+      const queryParams = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          queryParams.append(key, String(value));
+        }
+      });
+      return this.request<TourPackage[]>(
+        `/tours/packages${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    // Get featured tours
+    getFeaturedTours: (limit?: number) =>
+      this.request<TourPackage[]>(
+        `/tours/packages/featured${limit ? `?limit=${limit}` : ""}`,
+      ),
+
+    // Get tour package by ID
+    getPackageById: (id: number) =>
+      this.request<TourPackage>(`/tours/packages/${id}`),
+
+    // Get tour package by slug
+    getPackageBySlug: (slug: string) =>
+      this.request<TourPackage>(`/tours/packages/slug/${slug}`),
+
+    getItineraryDays: (tourId: number) =>
+      this.request<TourItineraryDay[]>(`/tours/packages/${tourId}/itinerary`),
+
+    // Get all destinations with filters
+    getAllDestinations: (params?: {
+      popular?: boolean;
+      state?: string;
+      is_active?: boolean;
+      limit?: number;
+    }) => {
+      const queryParams = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          queryParams.append(key, String(value));
+        }
+      });
+      return this.request<TourDestination[]>(
+        `/tours/destinations${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    // Get popular destinations
+    getPopularDestinations: (limit?: number) =>
+      this.request<TourDestination[]>(
+        `/tours/destinations/popular${limit ? `?limit=${limit}` : ""}`,
+      ),
+
+    // Get departures for a tour
+    getDepartures: (
+      tourId: number,
+      params?: {
+        from_date?: string;
+        to_date?: string;
+        available_only?: boolean;
+        is_active?: boolean;
+      },
+    ) => {
+      const queryParams = new URLSearchParams();
+      if (tourId) queryParams.append("tourId", String(tourId));
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          queryParams.append(key, String(value));
+        }
+      });
+      return this.request<TourDeparture[]>(
+        `/tours/departures/${tourId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    // Get all categories
+    getAllCategories: (activeOnly: boolean = true) =>
+      this.request<TourCategory[]>(`/tours/categories?active=${activeOnly}`),
+
+    // Get tour itinerary
+    getTourItinerary: (tourId: number) =>
+      this.request<TourItineraryDay[]>(`/tours/packages/${tourId}/itinerary`),
+
+    // ===== PROTECTED ENDPOINTS (Requires authentication) =====
+
+    // Create tour booking
+    createBooking: (data: CreateTourBookingData) =>
+      this.request<TourBooking>("/tours/bookings", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+
+    // Get user's bookings
+    getUserBookings: (params?: {
+      status?: string;
+      limit?: number;
+      offset?: number;
+    }) => {
+      const queryParams = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          queryParams.append(key, String(value));
+        }
+      });
+      return this.request<TourBooking[]>(
+        `/tours/my-bookings${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    // Create category (admin only)
+    createCategory: (data: FormData) =>
+      this.request<TourCategory>("/tours/categories", {
+        method: "POST",
+        body: data,
+      }),
+
+    // Update category (admin only)
+    updateCategory: (id: number, data: FormData) =>
+      this.request<TourCategory>(`/tours/categories/${id}`, {
+        method: "PUT",
+        body: data,
+      }),
+
+    // Delete category (admin only)
+    deleteCategory: (id: number) =>
+      this.request<{ message: string }>(`/tours/categories/${id}`, {
+        method: "DELETE",
+      }),
+
+    // ===== ADMIN ENDPOINTS =====
+
+    // Destinations admin
+    createDestination: (data: any) =>
+      this.request<TourDestination>("/tours/destinations", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+
+    getDestinationById: (id: number) =>
+      this.request<TourDestination>(`/tours/destinations/${id}`),
+
+    updateDestination: (id: number, data: any) =>
+      this.request<TourDestination>(`/tours/destinations/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+
+    toggleDestinationActive: (id: number) =>
+      this.request<TourDestination>(`/tours/destinations/${id}/toggle-active`, {
+        method: "PUT",
+      }),
+
+    deleteDestination: (id: number) =>
+      this.request<{ message: string }>(`/tours/destinations/${id}`, {
+        method: "DELETE",
+      }),
+
+    // Departures admin
+    createDeparture: (data: any) =>
+      this.request<TourDeparture>("/tours/departures", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+
+    getDepartureById: (id: number) =>
+      this.request<TourDeparture>(`/tours/departures/${id}`),
+
+    updateDeparture: (id: number, data: any) =>
+      this.request<TourDeparture>(`/tours/departures/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+
+    toggleDepartureActive: (id: number) =>
+      this.request<TourDeparture>(`/tours/departures/${id}/toggle-active`, {
+        method: "PUT",
+      }),
+
+    deleteDeparture: (id: number) =>
+      this.request<{ message: string }>(`/tours/departures/${id}`, {
+        method: "DELETE",
+      }),
+
+    // Itinerary admin
+    createItineraryDay: (data: any) =>
+      this.request<TourItineraryDay>("/tours/itinerary", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+
+    updateItineraryDay: (id: number, data: any) =>
+      this.request<TourItineraryDay>(`/tours/itinerary/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+
+    deleteItineraryDay: (id: number) =>
+      this.request<{ message: string }>(`/tours/itinerary/${id}`, {
+        method: "DELETE",
+      }),
+
+    // Bookings admin
+    getAllBookings: (params?: {
+      status?: string;
+      from_date?: string;
+      to_date?: string;
+      search?: string;
+      limit?: number;
+      offset?: number;
+    }) => {
+      const queryParams = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          queryParams.append(key, String(value));
+        }
+      });
+      return this.request<TourBooking[]>(
+        `/tours/bookings${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    getBookingById: (id: number) =>
+      this.request<TourBooking>(`/tours/bookings/${id}`),
+
+    updateBookingStatus: (
+      id: number,
+      data: { status: string; notes?: string },
+    ) =>
+      this.request<TourBooking>(`/tours/bookings/${id}/status`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+
+    // Tour packages admin
+    createTourPackage: (data: FormData) =>
+      this.request<TourPackage>("/tours", {
+        method: "POST",
+        body: data,
+      }),
+
+    updateTourPackage: (id: number, data: FormData) =>
+      this.request<TourPackage>(`/tours/${id}`, {
+        method: "PUT",
+        body: data,
+      }),
+
+    deleteTourPackage: (id: number) =>
+      this.request<{ message: string }>(`/tours/${id}`, {
+        method: "DELETE",
+      }),
+
+    updateGallery: (id: number, images: File[]) => {
+      const formData = new FormData();
+      images.forEach((image) => {
+        formData.append("images", image);
+      });
+      return this.request<TourPackage>(`/tours/${id}/gallery`, {
+        method: "POST",
+        body: formData,
+      });
+    },
+
+    removeGalleryImage: (id: number, imageIndex: number) =>
+      this.request<{ message: string }>(`/tours/${id}/gallery/${imageIndex}`, {
+        method: "DELETE",
+      }),
+
+    // Stats
+    getTourStats: () => this.request<TourStats>("/tours/stats"),
+
+    // ===== LEGACY/COMPATIBILITY ENDPOINTS =====
+    // These endpoints from your controller might have different implementations
+
+    // General search (legacy)
+    findAll: (params: SearchToursParams) => {
+      const queryParams = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          if (Array.isArray(value)) {
+            value.forEach((v) => queryParams.append(key, String(v)));
+          } else {
+            queryParams.append(key, String(value));
+          }
+        }
+      });
+      return this.request<TourPackage[]>(
+        `/tours${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+      );
+    },
+
+    // Get by ID (legacy)
+    findOne: (id: number) => this.request<TourPackage>(`/tours/${id}`),
+
+    // Get by slug (legacy)
+    findBySlug: (slug: string) =>
+      this.request<TourPackage>(`/tours/slug/${slug}`),
+
+    // Get stats (legacy)
+    getStats: () => this.request<TourStats>("/tours/stats"),
+  };
+  // Helper method to get departure with details
+  getDepartureWithDetails = async (
+    departureId: number,
+  ): Promise<{
+    departure: TourDeparture;
+    tour?: TourPackage;
+    availableSeats: number;
+  }> => {
+    try {
+      // Get departure by ID
+      const departure = await this.tours.getDepartureById(departureId);
+
+      // Get the tour details (you might need to implement this endpoint)
+      // For now, we'll try to get tour from departure data or use package ID
+      let tour: TourPackage | undefined;
+      try {
+        // If departure has tour_package_id, fetch the tour
+        if ((departure as any).tour_package_id) {
+          tour = await this.tours.getPackageById(
+            (departure as any).tour_package_id,
+          );
+        }
+      } catch (error) {
+        console.warn("Could not fetch tour details:", error);
+      }
+
+      const availableSeats = departure.seats_available - departure.seats_booked;
+
+      return {
+        departure,
+        tour,
+        availableSeats,
+      };
+    } catch (error) {
+      console.error("Error getting departure details:", error);
+      throw new ApiHttpError(404, "Departure not found");
+    }
+  };
+
+  // Helper method to get available seats for departure (improved)
+  getAvailableSeats = async (departureId: number): Promise<number> => {
+    try {
+      const departure = await this.tours.getDepartureById(departureId);
+      return Math.max(0, departure.seats_available - departure.seats_booked);
+    } catch (error) {
+      console.error("Error getting available seats:", error);
+      return 0;
+    }
+  };
+
+  // Helper method to get upcoming departures (improved)
+  getUpcomingDepartures = async (
+    tourId: number,
+    limit: number = 5,
+  ): Promise<TourDeparture[]> => {
+    const now = new Date().toISOString().split("T")[0];
+    const departures = await this.tours.getDepartures(tourId, {
+      from_date: now,
+      available_only: true,
+      is_active: true,
+    });
+
+    return departures
+      .sort(
+        (a, b) =>
+          new Date(a.departure_date).getTime() -
+          new Date(b.departure_date).getTime(),
+      )
+      .slice(0, limit);
+  };
+
+  // Helper method to check departure availability
+  checkDepartureAvailability = async (
+    departureId: number,
+    requiredSeats: number,
+  ): Promise<{
+    available: boolean;
+    availableSeats: number;
+    departure?: TourDeparture;
+    message?: string;
+  }> => {
+    try {
+      const departure = await this.tours.getDepartureById(departureId);
+
+      // Check if departure is active
+      if (!departure.is_active) {
+        return {
+          available: false,
+          availableSeats: 0,
+          departure,
+          message: "This departure is not active",
+        };
+      }
+
+      // Check cutoff date
+      const departureDate = new Date(departure.departure_date);
+      const cutoffDate = new Date(departureDate);
+      cutoffDate.setDate(cutoffDate.getDate() - departure.cut_off_days);
+
+      if (new Date() > cutoffDate) {
+        return {
+          available: false,
+          availableSeats: 0,
+          departure,
+          message: `Booking cutoff has passed (${departure.cut_off_days} days before departure)`,
+        };
+      }
+
+      const availableSeats = departure.seats_available - departure.seats_booked;
+
+      if (availableSeats < requiredSeats) {
+        return {
+          available: false,
+          availableSeats,
+          departure,
+          message: `Only ${availableSeats} seat${availableSeats !== 1 ? "s" : ""} available`,
+        };
+      }
+
+      return {
+        available: true,
+        availableSeats,
+        departure,
+      };
+    } catch (error) {
+      console.error("Error checking departure availability:", error);
+      return {
+        available: false,
+        availableSeats: 0,
+        message: "Error checking departure availability",
+      };
+    }
+  };
+
+  // Helper method to get departure dates for a tour
+  getTourDepartureDates = async (
+    tourId: number,
+    monthsAhead: number = 6,
+  ): Promise<{
+    upcoming: TourDeparture[];
+    past: TourDeparture[];
+    nearest: TourDeparture | null;
+  }> => {
+    try {
+      const now = new Date();
+      const futureDate = new Date();
+      futureDate.setMonth(futureDate.getMonth() + monthsAhead);
+
+      const departures = await this.tours.getDepartures(tourId, {
+        from_date: now.toISOString().split("T")[0],
+        to_date: futureDate.toISOString().split("T")[0],
+        is_active: true,
+      });
+
+      const upcoming = departures
+        .filter((d) => new Date(d.departure_date) >= now)
+        .sort(
+          (a, b) =>
+            new Date(a.departure_date).getTime() -
+            new Date(b.departure_date).getTime(),
+        );
+
+      const past = departures
+        .filter((d) => new Date(d.departure_date) < now)
+        .sort(
+          (a, b) =>
+            new Date(b.departure_date).getTime() -
+            new Date(a.departure_date).getTime(),
+        );
+
+      const nearest = upcoming.length > 0 ? upcoming[0] : null;
+
+      return { upcoming, past, nearest };
+    } catch (error) {
+      console.error("Error getting departure dates:", error);
+      return { upcoming: [], past: [], nearest: null };
+    }
+  };
+
+  // Helper method to check if user can book tour (improved)
+  canBookTour = async (
+    tourId: number,
+    departureId: number,
+    participantsCount: number,
+  ): Promise<{
+    canBook: boolean;
+    reason?: string;
+    availableSeats?: number;
+    minParticipants?: number;
+    maxParticipants?: number;
+    departure?: TourDeparture;
+    tour?: TourPackage;
+    cutoffDate?: Date;
+  }> => {
+    try {
+      const [tour, availability] = await Promise.all([
+        this.tours.getPackageById(tourId),
+        this.checkDepartureAvailability(departureId, participantsCount),
+      ]);
+
+      if (!availability.available) {
+        return {
+          canBook: false,
+          reason: availability.message || "Departure not available",
+          departure: availability.departure,
+          tour,
+        };
+      }
+
+      if (participantsCount < tour.min_participants) {
+        return {
+          canBook: false,
+          reason: `Minimum ${tour.min_participants} participants required`,
+          minParticipants: tour.min_participants,
+          departure: availability.departure,
+          tour,
+        };
+      }
+
+      if (tour.max_participants && participantsCount > tour.max_participants) {
+        return {
+          canBook: false,
+          reason: `Maximum ${tour.max_participants} participants allowed`,
+          maxParticipants: tour.max_participants,
+          departure: availability.departure,
+          tour,
+        };
+      }
+
+      // Calculate cutoff date
+      let cutoffDate: Date | undefined;
+      if (availability.departure) {
+        const departureDate = new Date(availability.departure.departure_date);
+        cutoffDate = new Date(departureDate);
+        cutoffDate.setDate(
+          cutoffDate.getDate() - availability.departure.cut_off_days,
+        );
+      }
+
+      return {
+        canBook: true,
+        availableSeats: availability.availableSeats,
+        departure: availability.departure,
+        tour,
+        cutoffDate,
+      };
+    } catch (error) {
+      console.error("Error checking tour booking eligibility:", error);
+      return {
+        canBook: false,
+        reason: "Error checking tour availability",
+      };
+    }
+  };
+
+  // Helper method to book seats on a departure
+  bookDepartureSeats = async (
+    departureId: number,
+    seats: number,
+  ): Promise<{
+    success: boolean;
+    message: string;
+    departure?: TourDeparture;
+  }> => {
+    try {
+      // First check availability
+      const availability = await this.checkDepartureAvailability(
+        departureId,
+        seats,
+      );
+
+      if (!availability.available || !availability.departure) {
+        return {
+          success: false,
+          message: availability.message || "Not enough seats available",
+        };
+      }
+
+      // In a real implementation, you would have an endpoint to reserve seats
+      // For now, we'll simulate it by updating locally
+      // You should create an endpoint like: POST /tours/departures/:id/reserve
+      const updatedDeparture: TourDeparture = {
+        ...availability.departure,
+        seats_booked: availability.departure.seats_booked + seats,
+      };
+
+      // Note: This is a simulation. In reality, you'd call an API endpoint
+      console.log(`Reserved ${seats} seats on departure ${departureId}`);
+
+      return {
+        success: true,
+        message: `Successfully reserved ${seats} seat${seats !== 1 ? "s" : ""}`,
+        departure: updatedDeparture,
+      };
+    } catch (error) {
+      console.error("Error booking seats:", error);
+      return {
+        success: false,
+        message: "Error booking seats",
+      };
+    }
+  };
+
+  // Helper method to release seats on a departure
+  releaseDepartureSeats = async (
+    departureId: number,
+    seats: number,
+  ): Promise<{
+    success: boolean;
+    message: string;
+    departure?: TourDeparture;
+  }> => {
+    try {
+      const departure = await this.tours.getDepartureById(departureId);
+
+      if (departure.seats_booked < seats) {
+        return {
+          success: false,
+          message: `Cannot release ${seats} seats, only ${departure.seats_booked} are booked`,
+          departure,
+        };
+      }
+
+      // In a real implementation, you would have an endpoint to release seats
+      // For now, we'll simulate it by updating locally
+      const updatedDeparture: TourDeparture = {
+        ...departure,
+        seats_booked: Math.max(0, departure.seats_booked - seats),
+      };
+
+      // Note: This is a simulation. In reality, you'd call an API endpoint
+      console.log(`Released ${seats} seats from departure ${departureId}`);
+
+      return {
+        success: true,
+        message: `Successfully released ${seats} seat${seats !== 1 ? "s" : ""}`,
+        departure: updatedDeparture,
+      };
+    } catch (error) {
+      console.error("Error releasing seats:", error);
+      return {
+        success: false,
+        message: "Error releasing seats",
+      };
+    }
+  };
+
   // Helper method to check if user is authenticated
   isAuthenticated(): boolean {
     return !!this.token;
@@ -906,5 +1725,227 @@ export const auth = {
 
   getCurrentUser: () => {
     return api.getUser();
+  },
+
+  checkTourBookingEligibility: async (): Promise<{
+    eligible: boolean;
+    missingFields: string[];
+    message?: string;
+  }> => {
+    try {
+      const user = api.getUser();
+      if (!user) {
+        return {
+          eligible: false,
+          missingFields: ["Login required"],
+          message: "Please login to book tours",
+        };
+      }
+
+      const profile = await api.profile.getMyProfile();
+      const missingFields: string[] = [];
+
+      if (!profile.name?.trim()) missingFields.push("Full name");
+      if (!profile.mobile?.trim()) missingFields.push("Mobile number");
+      if (!profile.email?.trim()) missingFields.push("Email");
+
+      return {
+        eligible: missingFields.length === 0,
+        missingFields,
+        message:
+          missingFields.length > 0
+            ? `Please complete your profile: ${missingFields.join(", ")}`
+            : "You are eligible to book tours",
+      };
+    } catch (error) {
+      console.error("Error checking tour eligibility:", error);
+      return {
+        eligible: false,
+        missingFields: ["Profile incomplete"],
+        message: "Unable to verify profile",
+      };
+    }
+  },
+};
+
+// Export additional tour-related utilities
+export const tourUtils = {
+  formatPrice: (price: number): string => {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(price);
+  },
+
+  formatDate: (dateString: string): string => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  },
+
+  getDurationText: (days: number, nights: number): string => {
+    return `${days} Day${days > 1 ? "s" : ""} / ${nights} Night${nights > 1 ? "s" : ""}`;
+  },
+
+  getDifficultyColor: (level: string): string => {
+    const colors: Record<string, string> = {
+      Easy: "bg-green-100 text-green-800",
+      Moderate: "bg-yellow-100 text-yellow-800",
+      Difficult: "bg-orange-100 text-orange-800",
+      Challenging: "bg-red-100 text-red-800",
+      Extreme: "bg-purple-100 text-purple-800",
+    };
+    return colors[level] || "bg-gray-100 text-gray-800";
+  },
+
+  getBookingStatusColor: (status: string): string => {
+    const colors: Record<string, string> = {
+      PENDING: "bg-yellow-100 text-yellow-800",
+      CONFIRMED: "bg-green-100 text-green-800",
+      COMPLETED: "bg-blue-100 text-blue-800",
+      CANCELLED: "bg-red-100 text-red-800",
+      REFUNDED: "bg-gray-100 text-gray-800",
+    };
+    return colors[status] || "bg-gray-100 text-gray-800";
+  },
+
+  validateParticipants: (
+    participants: TourBookingParticipant[],
+  ): {
+    isValid: boolean;
+    errors: string[];
+  } => {
+    const errors: string[] = [];
+
+    if (participants.length === 0) {
+      errors.push("At least one participant is required");
+    }
+
+    participants.forEach((participant, index) => {
+      if (!participant.full_name?.trim()) {
+        errors.push(`Participant ${index + 1}: Full name is required`);
+      }
+      if (!participant.age || participant.age < 1 || participant.age > 100) {
+        errors.push(`Participant ${index + 1}: Valid age (1-100) is required`);
+      }
+      if (participant.age < 18 && !participant.emergency_contact?.trim()) {
+        errors.push(
+          `Participant ${index + 1}: Emergency contact is required for minors`,
+        );
+      }
+    });
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+    };
+  },
+  // New departure utilities
+  formatDepartureDate: (departureDate: string, endDate?: string): string => {
+    const start = new Date(departureDate);
+    const end = endDate ? new Date(endDate) : null;
+
+    const startStr = start.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+
+    if (end) {
+      const endStr = end.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: start.getFullYear() !== end.getFullYear() ? "numeric" : undefined,
+      });
+      return `${startStr} - ${endStr}`;
+    }
+
+    return startStr;
+  },
+
+  getDaysUntilDeparture: (departureDate: string): number => {
+    const departure = new Date(departureDate);
+    const now = new Date();
+    const diffTime = departure.getTime() - now.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  },
+
+  getDepartureStatus: (
+    departure: TourDeparture,
+  ): {
+    status: "available" | "limited" | "sold_out" | "inactive" | "cutoff_passed";
+    label: string;
+    color: string;
+  } => {
+    if (!departure.is_active) {
+      return {
+        status: "inactive",
+        label: "Inactive",
+        color: "bg-gray-100 text-gray-800",
+      };
+    }
+
+    const availableSeats = departure.seats_available - departure.seats_booked;
+
+    // Check cutoff
+    const departureDate = new Date(departure.departure_date);
+    const cutoffDate = new Date(departureDate);
+    cutoffDate.setDate(cutoffDate.getDate() - departure.cut_off_days);
+
+    if (new Date() > cutoffDate) {
+      return {
+        status: "cutoff_passed",
+        label: "Booking Closed",
+        color: "bg-red-100 text-red-800",
+      };
+    }
+
+    if (availableSeats <= 0) {
+      return {
+        status: "sold_out",
+        label: "Sold Out",
+        color: "bg-red-100 text-red-800",
+      };
+    }
+
+    if (availableSeats <= 3) {
+      return {
+        status: "limited",
+        label: `Only ${availableSeats} left`,
+        color: "bg-yellow-100 text-yellow-800",
+      };
+    }
+
+    return {
+      status: "available",
+      label: "Available",
+      color: "bg-green-100 text-green-800",
+    };
+  },
+
+  calculateCutoffDate: (departureDate: string, cutOffDays: number): Date => {
+    const date = new Date(departureDate);
+    date.setDate(date.getDate() - cutOffDays);
+    return date;
+  },
+
+  formatCutoffDate: (departureDate: string, cutOffDays: number): string => {
+    const cutoff = tourUtils.calculateCutoffDate(departureDate, cutOffDays);
+    const daysUntil = tourUtils.getDaysUntilDeparture(departureDate);
+
+    if (cutoff < new Date()) {
+      return "Booking closed";
+    }
+
+    const cutoffStr = cutoff.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+    });
+
+    return `Book by ${cutoffStr} (${daysUntil - cutOffDays} days left)`;
   },
 };

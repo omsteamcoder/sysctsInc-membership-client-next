@@ -5,7 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { api, Payment, Ticket } from "@/lib/api";
+import { api, Payment, Ticket, plan } from "@/lib/api";
 import {
   Users,
   CreditCard,
@@ -23,18 +23,33 @@ import {
   ExternalLink,
 } from "lucide-react";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { MembershipStatus } from "@/components/dashboard/MembershipStatus";
+interface DashboardStats {
+  totalUsers: number;
+  activePayments: number;
+  openTickets: number;
+  totalRevenue: number;
+  recentPayments: Payment[];
+  recentTickets: Ticket[];
+  currentPlan: plan | null;
+  planExpiry: string | null; // This should accept null
+}
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
+
+  // Then in your component:
+  const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
     activePayments: 0,
     openTickets: 0,
     totalRevenue: 0,
     recentPayments: [] as Payment[],
     recentTickets: [] as Ticket[],
+    currentPlan: null,
+    planExpiry: null,
   });
 
   useEffect(() => {
@@ -47,18 +62,38 @@ export default function DashboardPage() {
     setLoading(true);
     try {
       // Fetch data in parallel
-      const [payments, tickets] = await Promise.all([
+      const [payments, tickets, profile] = await Promise.all([
         api.payments.getMyPayments().catch(() => []),
         api.tickets.getMyTickets().catch(() => []),
+        api.profile.getMyProfile().catch(() => null),
       ]);
+
+      // Get current active plan
+      let currentPlan = null;
+      let planExpiry = null;
+
+      if (profile?.plan_id) {
+        try {
+          currentPlan = await api.plans.getById(profile.plan_id);
+          // Handle undefined by converting to null
+          planExpiry = profile.plan_validity || null;
+        } catch (error) {
+          console.error("Failed to fetch plan details:", error);
+        }
+      }
 
       // Calculate stats
       const activePayments = payments.filter(
-        (p) => p.status === "COMPLETED",
+        (p) =>
+          p.status === "COMPLETED" &&
+          new Date(p.created_at) >
+            new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
       ).length;
+
       const openTickets = tickets.filter(
         (t) => t.status === "OPEN" || t.status === "IN_PROGRESS",
       ).length;
+
       const totalRevenue = payments
         .filter((p) => p.status === "COMPLETED")
         .reduce((sum, p) => sum + Number(p.amount), 0);
@@ -70,6 +105,8 @@ export default function DashboardPage() {
         totalRevenue,
         recentPayments: payments.slice(0, 5),
         recentTickets: tickets.slice(0, 5),
+        currentPlan,
+        planExpiry, // Now this is definitely string | null
       });
     } catch (error) {
       console.error("Failed to fetch dashboard data:", error);
@@ -210,24 +247,33 @@ export default function DashboardPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Welcome Section */}
-                  <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+                Welcome back, {user?.name || "User"}!
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300 mt-2">
+                Here's what's happening with your account today.
+              </p>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </button>
+          </div>
 
+          {/* Membership Status */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Welcome back, {user?.name || "User"}!
-            </h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-2">
-              Here's what's happening with your account today.
-            </p>
+            <MembershipStatus
+              currentPlan={stats.currentPlan}
+              planExpiry={stats.planExpiry}
+              activePayments={stats.activePayments}
+            />
           </div>
-<button
-            onClick={handleLogout}
-            className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
-          </button>
-          </div>
+
           {/* Quick Actions Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {quickActions.map((action, index) => (
@@ -317,7 +363,7 @@ export default function DashboardPage() {
               </div>
               <div className="mt-4">
                 <Link
-                  href="/payment"
+                  href="/payment/history"
                   className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline flex items-center"
                 >
                   Payment history <ExternalLink className="w-3 h-3 ml-1" />

@@ -26,7 +26,7 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const pathname = usePathname();
-  const { user,logout } = useAuth();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -37,33 +37,36 @@ export default function Header() {
   const navigation = [
     { name: "Home", href: "/" },
     {
-      name: "Services",
-      href: "/services",
+      name: "Tours",
+      href: "/tours",
       submenu: [
         {
-          name: "Tour Packages",
-          href: "/services/tours",
+          name: "All Packages",
+          href: "/tours",
           icon: <MapPin size={16} />,
         },
         {
-          name: "Transport",
-          href: "/services/transport",
+          name: "Categories",
+          href: "/tours/categories",
           icon: <Globe size={16} />,
         },
         {
-          name: "Career Portal",
-          href: "/services/career",
-          icon: <Briefcase size={16} />,
-        },
-        {
-          name: "Digital Platforms",
-          href: "/services/digital",
-          icon: <DollarSign size={16} />,
+          name: "Destinations",
+          href: "/tours/destinations",
+          icon: <MapPin size={16} />,
         },
       ],
     },
-    { name: "Destinations", href: "/destinations" },
+    { name: "Services", href: "/services" },
+    { name: "Plans", href: "/plans" },
     { name: "Blog", href: "/blogs" },
+    // Conditional links for logged-in users
+    ...(user
+      ? [
+          { name: "My Bookings", href: "/my-bookings" },
+          { name: "Tickets", href: "/tickets" },
+        ]
+      : []),
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
   ];

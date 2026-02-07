@@ -17,6 +17,7 @@ interface AuthContextType {
   ) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
+  refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isTicketHandler: boolean;
@@ -73,7 +74,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initAuth();
   }, [isClient]);
+  const refreshUser = async () => {
+    const token =
+      localStorage.getItem("auth_token") ||
+      sessionStorage.getItem("auth_token");
 
+    if (token) {
+      try {
+        // Fetch updated user data
+        const userData = await api.profile.getMyProfile();
+        setUser(userData);
+        localStorage.setItem("user", JSON.stringify(userData));
+      } catch (error) {
+        console.error("Failed to refresh user data:", error);
+      }
+    }
+  };
   const refreshProfile = async () => {
     try {
       const data = await api.profile.getMyProfile();
@@ -82,6 +98,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn("Profile not loaded yet");
     }
   };
+  function mapAuthError(err: any) {
+    const status =
+      err?.statusCode ||
+      err?.response?.status ||
+      err?.response?.data?.statusCode;
+
+    if (status === 401) return { type: "INVALID_CREDENTIALS" };
+    if (status === 403) return { type: "ACCOUNT_DISABLED" };
+    return { type: "UNKNOWN_ERROR" };
+  }
 
   const login = async (
     email: string,
@@ -90,7 +116,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ) => {
     try {
       const data = await api.auth.login(email, password);
-
       api.setToken(data.token);
 
       const storage = rememberMe ? localStorage : sessionStorage;
@@ -98,41 +123,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       storage.setItem("auth_token", data.token);
       storage.setItem("user", JSON.stringify(data.user));
 
-      // always remember email only if checkbox checked
+      // store email only if rememberMe
       if (rememberMe) {
         localStorage.setItem("user_email", email);
-      } else {
-        localStorage.removeItem("user_email");
       }
 
       setUser(data.user);
       toast.success("Login successful");
 
-      // profile logic stays the same
-      try {
-        const profile = await api.profile.getMyProfile();
-        setProfile(profile);
+      const profile = await api.profile.getMyProfile();
+      setProfile(profile);
 
-        if (data.user.legacy_user_flag) {
-          router.push("/dashboard");
-        } else if (!profile.pan_number) {
-          router.push("/profile?setup=true");
-        } else {
-          router.push("/dashboard");
-        }
-      } catch {
-        router.push("/profile?setup=true");
-      }
+      if (data.user.legacy_user_flag) router.push("/dashboard");
+      else if (!profile.pan_number) router.push("/profile?setup=true");
+      else router.push("/dashboard");
     } catch (err: any) {
-      const status =
-        err?.statusCode ||
-        err?.response?.status ||
-        err?.response?.data?.statusCode;
-
-      if (status === 401) throw { type: "INVALID_CREDENTIALS" };
-      if (status === 403) throw { type: "ACCOUNT_DISABLED" };
-
-      throw { type: "UNKNOWN_ERROR" };
+      // handle errors
+      throw mapAuthError(err); // we will fix this next
     }
   };
 
@@ -142,11 +149,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     api.clearToken();
 
-    localStorage.clear();
-    sessionStorage.clear();
+    // Remove only token and user, NOT user_email
+    localStorage.removeItem("auth_token");
+    localStorage.removeItem("user");
+
+    sessionStorage.clear(); // optional: clear session-only data
 
     router.push("/login");
   };
+
   const value = {
     user: isClient ? user : null,
     profile: isClient ? profile : null,
@@ -154,6 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login,
     logout,
     refreshProfile,
+    refreshUser,
     isAuthenticated: isClient ? !!user : false,
     isAdmin: isClient ? user?.role === "admin" : false,
     isTicketHandler: isClient ? user?.role === "ticket_handler" : false,

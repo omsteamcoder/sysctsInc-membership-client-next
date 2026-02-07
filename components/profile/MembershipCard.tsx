@@ -21,7 +21,9 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
   onUpgrade,
 }) => {
   const daysRemaining = isMembershipActive
-    ? Math.ceil((new Date(planExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    ? Math.ceil(
+        (new Date(planExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+      )
     : 0;
 
   return (
@@ -35,13 +37,13 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              {planInfo.name} Plan
+              {planInfo?.name} Plan
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-1">
               Valid until: {new Date(planExpiry).toLocaleDateString()}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              ₹{planInfo.price} / year
+              ₹{planInfo?.price} / year
             </p>
           </div>
           <div className="mt-4 md:mt-0">
