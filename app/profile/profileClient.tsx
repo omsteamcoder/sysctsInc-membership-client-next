@@ -16,6 +16,7 @@ import { MembershipCard } from "../../components/profile/MembershipCard";
 import { SecurityCard } from "../../components/profile/SecurityCard";
 import { AccountActionsCard } from "../../components/profile/AccountActionsCard";
 import { DangerZoneCard } from "../../components/profile/DangerZoneCard";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { api, auth, FlatProfileResponse, EditableProfile } from "@/lib/api";
 
@@ -64,21 +65,35 @@ export default function ProfileClient() {
 
         // Set editable fields - Ensure we use Profile fields where possible
         // and map from User fields only if necessary
-        setEditableProfile({
-          whatsapp_number: data.whatsapp_number || data?.whatsapp_number || "",
-          address: data.address || "",
-          city: data.city || "",
-          state: data.state || "",
-          country: data.country || "India",
-          pincode: data.pincode || "",
-          dob: data.dob || "",
-          gender: data.gender || "",
-          marital_status: data.marital_status || "",
-          nationality: data.nationality || "Indian",
-          crypto_wallet: data.crypto_wallet || "",
-          crypto_exchange: data.crypto_exchange || "",
-          profile_picture: data.profile_picture || "",
-        });
+       setEditableProfile({
+  // BASIC
+  mobile: data?.mobile || "",
+  pan_number: data?.pan_number || "",
+  aadhaar_number: data?.aadhaar_number || "",
+
+  // BANK
+  account_number: data?.account_number || "",
+  account_holder_name: data?.account_holder_name || "",
+  bank_name: data?.bank_name || "",
+  branch: data?.branch || "",
+  ifsc_code: data?.ifsc_code || "",
+  upi_id: data?.upi_id || "",
+
+  // EXISTING
+  whatsapp_number: data?.whatsapp_number || "",
+  address: data?.address || "",
+  city: data?.city || "",
+  state: data?.state || "",
+  country: data?.country || "India",
+  pincode: data?.pincode || "",
+  dob: data?.dob || "",
+  gender: data?.gender || "",
+  marital_status: data?.marital_status || "",
+  nationality: data?.nationality || "Indian",
+  crypto_wallet: data?.crypto_wallet || "",
+  crypto_exchange: data?.crypto_exchange || "",
+  profile_picture: data?.profile_picture || "",
+});
       } catch (error: any) {
         console.error("Profile fetch error:", error);
         if (error.statusCode === 401) {
@@ -254,6 +269,39 @@ export default function ProfileClient() {
       setSaving(false);
     }
   };
+
+
+
+  const handleSubmitKyc = async () => {
+  // 🔥 validation
+  if (
+    !editableProfile.pan_number ||
+    !editableProfile.aadhaar_number ||
+    !editableProfile.account_number ||
+    !editableProfile.ifsc_code
+  ) {
+    toast.error("Please complete PAN, Aadhaar and Bank details");
+    return;
+  }
+
+  try {
+    setSaving(true);
+
+    await api.kyc.submit(); // ✅ your API
+
+    toast.success("KYC submitted successfully");
+
+    // 🔄 refresh profile
+    const updatedProfile = await api.profile.getMyProfile();
+    setProfile(updatedProfile);
+
+  } catch (err: any) {
+    toast.error(err.message || "KYC submission failed");
+  } finally {
+    setSaving(false);
+  }
+};
+
 
   const handleProfilePictureUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -485,32 +533,67 @@ export default function ProfileClient() {
                       : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
                   }`}
                 >
-                  {isMembershipActive() ? "Active Member" : "Inactive"}
+                  {isMembershipActive() ? "Active Member" : "Inactive Member"}
                 </span>
               </div>
 
-              <ProfileHeader
-                profilePicture={profile.profile_picture || ""}
-                fullName={profile?.name}
-                email={profile?.email}
-                isMembershipActive={isMembershipActive()}
-                onProfilePictureUpload={handleProfilePictureUpload}
-                fileInputRef={fileInputRef}
-                uploading={uploading}
-              />
+    <ProfileHeader
+  profilePicture={profile.profile_picture || ""}
+  fullName={profile?.name}
+  email={profile?.email}
+  isMembershipActive={isMembershipActive()}
+  isRbaMember={profile?.is_rba_member}      // ✅ ADD THIS
+  membershipType={profile?.membership_type} // ✅ OPTIONAL
+  kyc_status={profile?.kyc_status}          // ✅ CRITICAL FIX
+   onSubmitKyc={handleSubmitKyc} // ✅ IMPORTANT
+  memberSince={profile.created_at}  
+  onProfilePictureUpload={handleProfilePictureUpload}
+  fileInputRef={fileInputRef}
+  uploading={uploading}
+/>
 
               {/* Fixed Errors 2322 by ensuring mobile and panCard are never null/undefined */}
-              <LockedFieldsSection
-                fullName={profile.name}
-                email={profile.email}
-                mobileNumber={profile.mobile}
-                panCard={profile.pan_number}
-                editableProfile={editableProfile}
-                errors={errors}
-                onInputChange={handleInputChange}
-              />
+          <LockedFieldsSection
+  fullName={profile.name}
+  email={profile.email}
+  mobileNumber={profile.mobile}
+  panCard={profile.pan_number}
+   
 
-              <EditableFieldsSection
+  aadhaarNumber={profile.aadhaar_number}   
+  bankDetails={{                           
+    account_number: profile.account_number,
+    account_holder_name: profile.account_holder_name,
+    bank_name: profile.bank_name,
+    branch: profile.branch,
+    ifsc_code: profile.ifsc_code,
+    upi_id: profile.upi_id,
+  }}
+  kyc_status={profile.kyc_status}    
+    
+  editableProfile={editableProfile}
+  errors={errors}
+  onInputChange={handleInputChange}
+/>
+
+
+
+
+<div className="mt-6 flex flex-col sm:flex-row gap-3">
+
+
+  {profile.kyc_status === "draft" && (
+    <button
+      onClick={handleSubmitKyc}
+      disabled={saving}
+      className="flex-1 sm:flex-none px-6 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 transition-all shadow-md disabled:opacity-50"
+    >
+      Submit KYC
+    </button>
+  )}
+</div>
+
+          <EditableFieldsSection
                 editableProfile={editableProfile}
                 errors={errors}
                 onInputChange={handleInputChange}
@@ -522,16 +605,20 @@ export default function ProfileClient() {
                   onClick={handleSaveProfile}
                   disabled={Object.keys(editableProfile).length === 0}
                 />
+
+
               </div>
             </div>
 
-            <MembershipCard
-              planInfo={planInfo}
-              planExpiry={profile.plan_validity || new Date().toISOString()}
-              isMembershipActive={isMembershipActive()}
-              onViewHistory={() => router.push("/payment/history")}
-              onUpgrade={() => router.push("/plans")}
-            />
+      <MembershipCard
+  planInfo={planInfo}
+  planExpiry={profile.plan_validity}
+  isMembershipActive={isMembershipActive()}
+  isRbaMember={profile.is_rba_member}        // ✅ ADD
+  membershipType={profile.membership_type}   // ✅ ADD
+  onViewHistory={() => router.push("/payment/history")}
+  onUpgrade={() => router.push("/plans")}
+/>
           </div>
 
           <div className="space-y-8">

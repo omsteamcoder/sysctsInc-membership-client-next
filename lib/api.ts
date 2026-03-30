@@ -378,6 +378,8 @@ class ApiClient {
       const response = await fetch(url, {
         ...options,
         headers,
+          cache: "no-store", // 🔥 FIX
+
       });
 
       let data: any = null;
@@ -562,26 +564,35 @@ class ApiClient {
   };
 
   // Profile endpoints (user's own profile only)
-  profile = {
-    getMyProfile: () => this.request<FlatProfileResponse>("/profile"),
+// Profile endpoints
+profile = {
+  getMyProfile: () => this.request<FlatProfileResponse>("/profile"),
 
-    createOrUpdateProfile: (data: Partial<Profile>) =>
-      this.request<Profile>("/profile", {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
+  createOrUpdateProfile: (data: Partial<Profile>) =>
+    this.request<Profile>("/profile", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 
-    updateProfile: (data: Partial<Profile>) =>
-      this.request<Profile>("/profile", {
-        method: "PATCH",
-        body: JSON.stringify(data),
-      }),
+  updateProfile: (data: Partial<Profile>) =>
+    this.request<Profile>("/profile", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 
-    deleteProfile: () =>
-      this.request<{ message: string }>("/profile", {
-        method: "DELETE",
-      }),
-  };
+  deleteProfile: () =>
+    this.request<{ message: string }>("/profile", {
+      method: "DELETE",
+    }),
+};
+
+// 🔥🔥 ADD THIS BLOCK HERE
+kyc = {
+  submit: () =>
+    this.request<{ message: string }>("/kyc/submit", {
+      method: "POST",
+    }),
+};
 
   // plans endpoints (public access - only active plans)
   plans = {
