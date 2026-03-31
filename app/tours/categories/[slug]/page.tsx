@@ -1,3 +1,6 @@
+
+export const dynamic = "force-dynamic";
+
 // app/tours/categories/[slug]/page.tsx
 import React from "react";
 import Link from "next/link";
@@ -14,13 +17,18 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-export const revalidate = 3600;
-
+ 
 export async function generateStaticParams() {
-  const categories = await api.tours.getAllCategories(true);
-  return categories.map((category) => ({
-    slug: category.slug,
-  }));
+  try {
+    const categories = await api.tours.getAllCategories(true);
+
+    return categories.map((category) => ({
+      slug: category.slug,
+    }));
+  } catch (err) {
+    console.error("Build error (categories):", err);
+    return []; // prevent crash
+  }
 }
 
 export default async function CategoryPage({

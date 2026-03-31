@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 // app/tours/[slug]/page.tsx
 import React from "react";
 import Image from "next/image";
@@ -31,18 +32,10 @@ import {
   Award,
   BadgeCheck,
 } from "lucide-react";
-
-export const revalidate = 3600;
+ 
 
 export async function generateStaticParams() {
-  const tours = await api.tours.getAllPackages({
-    is_active: true,
-    limit: 50,
-  });
-
-  return tours.map((tour) => ({
-    slug: tour.slug,
-  }));
+  return [];
 }
 
 // Helper function to parse itinerary
@@ -102,9 +95,9 @@ const Gallery = ({ gallery = [] }: { gallery: string[] }) => {
 export default async function TourDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: { slug: string };
 }) {
-  const { slug } = await params;
+const { slug } = params;
 
   const tour = await api.tours.getPackageBySlug(slug);
 

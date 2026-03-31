@@ -1,6 +1,7 @@
+export const dynamic = "force-dynamic";
 import type React from "react";
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+ 
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,7 +9,7 @@ import Footer from "@/components/common/footer";
 import Header from "@/components/common/header";
 import FloatingActions from "@/components/common/floating-actions";
 
-const inter = Inter({ subsets: ["latin"] });
+ 
 
 export const metadata: Metadata = {
   title: "Subha Yathra Services - Premium Travel & Business Solutions",
@@ -42,11 +43,7 @@ export const viewport: Viewport = {
   themeColor: "#0f172a",
 };
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
+ 
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -55,7 +52,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${inter.className} ${poppins.className} antialiased bg-background text-foreground`}
+        className={`antialiased bg-background text-foreground`}
       >
         <AuthProvider>
           <Header />
