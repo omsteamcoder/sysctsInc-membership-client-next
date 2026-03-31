@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 // app/tours/destinations/[slug]/page.tsx
 import React from "react";
 import Link from "next/link";
@@ -18,21 +19,18 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-export const revalidate = 3600;
+ 
 
 export async function generateStaticParams() {
-  const destinations = await api.tours.getAllDestinations({ is_active: true });
-  return destinations.map((destination) => ({
-    slug: destination.slug,
-  }));
+  return [];
 }
 
 export default async function DestinationDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: { slug: string };
 }) {
-  const { slug } = await params;
+  const { slug } = params;
 
   const destinations = await api.tours.getAllDestinations({ is_active: true });
   const destination = destinations.find((d) => d.slug === slug);
