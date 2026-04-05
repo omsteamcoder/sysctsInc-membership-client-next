@@ -556,7 +556,7 @@ export default function ProfileClient() {
           <LockedFieldsSection
   fullName={profile.name}
   email={profile.email}
-  mobileNumber={profile.mobile}
+
   panCard={profile.pan_number}
    
 

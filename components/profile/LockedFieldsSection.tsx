@@ -88,21 +88,7 @@ export const LockedFieldsSection: React.FC<LockedFieldsSectionProps> = ({
         />
 
         {/* Mobile */}
-        <FieldWrapper label="Mobile Number">
-          {mobileNumber ? (
-            <InputLocked icon={<Phone />} value={mobileNumber} verified />
-          ) : (
-            <InputEditable
-              name="mobile"
-              value={editableProfile.mobile ?? mobileNumber ?? ""}
-              onChange={onInputChange}
-              error={errors.mobile}
-              placeholder="Enter mobile"
-              icon={<Phone />}
-            />
-          )}
-        </FieldWrapper>
-
+   
         {/* PAN */}
         <FieldWrapper label="PAN Number">
           {isKycVerified ? (

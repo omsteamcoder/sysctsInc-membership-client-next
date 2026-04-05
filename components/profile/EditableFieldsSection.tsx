@@ -24,6 +24,36 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+
+{/* Mobile Number */}
+<div>
+  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+    Mobile Number
+  </label>
+  <div className="relative">
+    <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+    <input
+      type="tel"
+      name="mobile"
+      value={editableProfile?.mobile ?? ""}
+      onChange={onInputChange}
+      className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
+        errors.mobile
+          ? "border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500"
+          : "border-gray-300 dark:border-gray-600 focus:border-teal-500 focus:ring-teal-500"
+      } bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 transition-colors`}
+      placeholder="9876543210"
+      maxLength={10}
+    />
+  </div>
+  {errors.mobile && (
+    <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+      {errors.mobile}
+    </p>
+  )}
+</div>
+
         {/* WhatsApp Number */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -41,7 +71,7 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
                   ? "border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500"
                   : "border-gray-300 dark:border-gray-600 focus:border-teal-500 focus:ring-teal-500"
               } bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 transition-colors`}
-              placeholder="+91 9876543210"
+              placeholder="9876543210"
             />
           </div>
           {errors.whatsapp_number && (
