@@ -112,23 +112,56 @@ export default function ProfileClient() {
     fetchProfile();
   }, []);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
 
-    setEditableProfile((prev) => ({
-      ...prev,
-      [name]: name === "pan_number" ? value.toUpperCase() : value,
-    }));
+const handleInputChange = (
+  e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+) => {
+  const { name, value } = e.target;
 
-    if (errors[name]) {
-      setErrors((prev) => {
-        const { [name]: _, ...rest } = prev;
-        return rest;
-      });
-    }
-  };
+  let newValue = value;
+
+  // ✅ APPLY HERE (THIS IS YOUR QUESTION)
+if (name === "mobile" || name === "whatsapp_number") {
+    let cleaned = value.replace(/\D/g, "");
+
+
+  // remove +91 country code
+  if (cleaned.startsWith("91") && cleaned.length > 10) {
+    cleaned = cleaned.slice(2);
+  }
+
+  // remove leading 0
+  if (cleaned.startsWith("0") && cleaned.length > 10) {
+    cleaned = cleaned.slice(1);
+  }
+
+  // limit to 10 digits
+  if (cleaned.length > 10) {
+    cleaned = cleaned.slice(0, 10);
+  }
+
+  newValue = cleaned; // ❗ do NOT slice
+}
+
+  // ✅ PAN uppercase
+  if (name === "pan_number") {
+    newValue = value.toUpperCase();
+  }
+
+  setEditableProfile((prev) => ({
+    ...prev,
+    [name]: newValue,
+  }));
+
+  if (errors[name]) {
+    setErrors((prev) => {
+      const { [name]: _, ...rest } = prev;
+      return rest;
+    });
+  }
+};
+
+
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -145,14 +178,14 @@ export default function ProfileClient() {
       newErrors.mobile = "Invalid mobile number (10 digits required)";
     }
 
-    if (
-      editableProfile.whatsapp_number &&
-      !/^\+?[1-9]\d{9,14}$/.test(
-        editableProfile.whatsapp_number.replace(/\s/g, ""),
-      )
-    ) {
-      newErrors.whatsapp_number = "Invalid WhatsApp number";
-    }
+if (
+  editableProfile.whatsapp_number &&
+  (!/^[6-9]\d{9}$/.test(editableProfile.whatsapp_number) ||
+    /\s/.test(editableProfile.whatsapp_number))
+) {
+  newErrors.whatsapp_number =
+    "Enter 10 digit number without spaces";
+}
 
     if (
       editableProfile.pan_number &&
@@ -230,7 +263,7 @@ export default function ProfileClient() {
       setProfile(updatedProfile);
 
       toast.success("Profile updated successfully");
-      router.push("/dashboard");
+      
     } catch (err) {
       // 🔥 FORCE CONSUMPTION HERE
       const error = err as any;

@@ -34,7 +34,8 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
   <div className="relative">
     <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
     <input
-      type="tel"
+      type="text"
+inputMode="numeric"
       name="mobile"
       value={editableProfile?.mobile ?? ""}
       onChange={onInputChange}
@@ -62,10 +63,12 @@ export const EditableFieldsSection: React.FC<EditableFieldsSectionProps> = ({
           <div className="relative">
             <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
             <input
-              type="tel"
+              type="text"
+inputMode="numeric"
               name="whatsapp_number"
               value={editableProfile?.whatsapp_number ?? ""}
               onChange={onInputChange}
+                maxLength={10} 
               className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
                 errors.whatsapp_number
                   ? "border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500"
