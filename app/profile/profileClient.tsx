@@ -21,10 +21,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { api, auth, FlatProfileResponse, EditableProfile } from "@/lib/api";
 
 export default function ProfileClient() {
+
   const router = useRouter();
   const { user: authUser, logout, refreshProfile } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+ 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -456,10 +457,12 @@ if (
     }
   };
 
-  const isMembershipActive = () => {
-    if (!profile?.plan_validity) return false;
-    return new Date(profile.plan_validity) > new Date();
-  };
+const isMembershipActive = () => {
+  if (!profile?.plan_validity) return false;
+  return new Date(profile.plan_validity) > new Date();
+};
+
+const active = isMembershipActive(); 
 
   if (loading) {
     return (
@@ -559,27 +562,25 @@ if (
                   <UserIcon className="w-5 h-5 mr-2" />
                   Personal Information
                 </h2>
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    isMembershipActive()
-                      ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"
-                      : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
-                  }`}
-                >
-                  {isMembershipActive() ? "Active Member" : "Inactive Member"}
-                </span>
+        <span
+  className={`px-3 py-1 rounded-full text-xs font-semibold ${
+    active
+      ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"
+      : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
+  }`}
+>
+  {active ? "Active Member" : "Inactive Member"}
+</span>
               </div>
 
-    <ProfileHeader
+<ProfileHeader
   profilePicture={profile.profile_picture || ""}
-  fullName={profile?.name}
-  email={profile?.email}
+  fullName={profile.name}
+  email={profile.email}
   isMembershipActive={isMembershipActive()}
-  isRbaMember={profile?.is_rba_member}      // ✅ ADD THIS
-  membershipType={profile?.membership_type} // ✅ OPTIONAL
-  kyc_status={profile?.kyc_status}          // ✅ CRITICAL FIX
-   onSubmitKyc={handleSubmitKyc} // ✅ IMPORTANT
-  memberSince={profile.created_at}  
+  isRbaMember={profile.is_rba_member}
+  kyc_status={profile.kyc_status}
+  onSubmitKyc={handleSubmitKyc}
   onProfilePictureUpload={handleProfilePictureUpload}
   fileInputRef={fileInputRef}
   uploading={uploading}

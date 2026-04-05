@@ -15,9 +15,9 @@ interface ProfileHeaderProps {
   fullName: string;
   email: string;
   isRbaMember: boolean;
-  membershipType?: string;
+  isMembershipActive: boolean;
   kyc_status?: string;
-    onSubmitKyc?: () => void; // ✅ ADD THIS
+  onSubmitKyc?: () => void;
   onProfilePictureUpload: (
     e: React.ChangeEvent<HTMLInputElement>,
   ) => Promise<void>;
@@ -30,13 +30,12 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   fullName,
   email,
   isRbaMember,
-  membershipType,
+  isMembershipActive,
   kyc_status = "draft",
   onProfilePictureUpload,
   fileInputRef,
   uploading,
 }) => {
-  // ✅ KYC STATUS (UNCHANGED)
   const kycUI = (() => {
     switch (kyc_status) {
       case "verified":
@@ -62,9 +61,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   return (
     <div className="flex items-start justify-between mb-8">
-      {/* LEFT */}
       <div className="flex items-center">
-        {/* PROFILE IMAGE */}
         <div className="relative">
           <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-teal-100 to-emerald-100 flex items-center justify-center">
             {profilePicture ? (
@@ -99,7 +96,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </button>
         </div>
 
-        {/* USER INFO */}
         <div className="ml-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
             {fullName}
@@ -107,10 +103,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
           <p className="text-gray-600 dark:text-gray-400">{email}</p>
 
-          {/* 🔥 BADGES (CLEAN VERSION) */}
           <div className="mt-3 flex flex-wrap gap-2">
 
-            {/* 1️⃣ KYC */}
+            {/* KYC */}
             <span
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${kycUI.className}`}
             >
@@ -118,14 +113,14 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               {kycUI.label}
             </span>
 
-            {/* 2️⃣ MEMBERSHIP TYPE (ONLY AFTER KYC VERIFIED) */}
-            {kyc_status === "verified" && membershipType && (
+            {/* MEMBERSHIP */}
+            {kyc_status === "verified" && isMembershipActive && (
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
-                {membershipType.toUpperCase()}
+                MEMBERSHIP
               </span>
             )}
 
-            {/* 3️⃣ RBA */}
+            {/* RBA (independent) */}
             {isRbaMember && (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
                 <Crown className="w-3 h-3" />
@@ -134,16 +129,11 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             )}
           </div>
 
-          {/* Pending helper */}
           {kyc_status === "pending" && (
             <p className="text-xs text-yellow-600 mt-1">
               Your KYC is under review
             </p>
           )}
-
-          <p className="text-sm text-gray-500 mt-1">
-            Member since {new Date().getFullYear()}
-          </p>
         </div>
       </div>
     </div>
